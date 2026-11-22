@@ -30,6 +30,7 @@ import be.tarsos.dsp.pitch.PitchProcessor;
 import be.tarsos.dsp.util.fft.FFT;
 import de.fff.ccgt.R;
 import de.fff.ccgt.service.AudioService;
+import de.fff.ccgt.service.NativeAudioService;
 import de.fff.ccgt.view.ConsoleBuffer;
 import de.fff.ccgt.service.PitchService;
 import de.fff.ccgt.service.PreferencesService;
@@ -93,7 +94,7 @@ public class MainActivity extends AppCompatActivity {
         audioService = new AudioService(this.getApplicationContext());
         consoleBuffer = new ConsoleBuffer();
 
-        audioService.startAudio(preferencesService.getSampleRate(), preferencesService.getBufferSize(), preferencesService.getAlgorithm(), getPitchDetectionHandler(), getFftProcessor());
+//        audioService.startAudio(preferencesService.getSampleRate(), preferencesService.getBufferSize(), preferencesService.getAlgorithm(), getPitchDetectionHandler(), getFftProcessor());
 
         initCalibration(true);
         startDisplay();
@@ -195,7 +196,8 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onPause() {
-        audioService.stopAudio();
+//        audioService.stopAudio();
+        NativeAudioService.stopAudioStreamNative();
         super.onPause();
     }
 
@@ -203,7 +205,8 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         initCalibration(false);
-        audioService.startAudio(preferencesService.getSampleRate(), preferencesService.getBufferSize(), preferencesService.getAlgorithm(), getPitchDetectionHandler(), getFftProcessor());
+//        audioService.startAudio(preferencesService.getSampleRate(), preferencesService.getBufferSize(), preferencesService.getAlgorithm(), getPitchDetectionHandler(), getFftProcessor());
+        NativeAudioService.startAudioStreamNative();
         handlePreferences();
     }
 
@@ -213,7 +216,8 @@ public class MainActivity extends AppCompatActivity {
         if(displayUpdateThread != null) {
             displayUpdateThread.interrupt();
         }
-        audioService.stopAudio();
+//        audioService.stopAudio();
+        NativeAudioService.stopAudioStreamNative();
     }
 
     public PitchDetectionHandler getPitchDetectionHandler() {

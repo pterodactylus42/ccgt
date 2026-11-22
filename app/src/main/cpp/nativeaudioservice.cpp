@@ -11,20 +11,21 @@ static const char *TAG = "NativeAudioService";
 
 // @see oboe apps fxlab DuplexEngine::openInStream
 oboe::Result NativeAudioService::open() {
-    mDataCallback = std::make_shared<MyDataCallback>();
-    mErrorCallback = std::make_shared<MyErrorCallback>(this);
+//    mDataCallback = std::make_shared<MyDataCallback>();
+//    mErrorCallback = std::make_shared<MyErrorCallback>(this);
 
     // @see be.tarsos.dsp.io.android.AudioDispatcherFactory.fromDefaultMicrophone for stream settings
     AudioStreamBuilder builder;
-    oboe::Result result = builder.setSharingMode(oboe::SharingMode::Shared)
-            ->setDirection(oboe::Direction::Input)
-            ->setPerformanceMode(oboe::PerformanceMode::LowLatency)
-            ->setFormat(oboe::AudioFormat::Float)
-            ->setChannelCount(kChannelCount)
-            ->setDataCallback(mDataCallback)
-            ->setErrorCallback(mErrorCallback)
+    oboe::Result result = builder.setDirection(oboe::Direction::Input)
+        //builder.setPerformanceMode(oboe::PerformanceMode::LowLatency);
+//        ->setPerformanceMode(oboe::PerformanceMode::None)
+//        ->setFormat(oboe::AudioFormat::I16)
+//        ->setChannelCount(oboe::ChannelCount::Mono)
+//        ->setInputPreset(oboe::InputPreset::Unprocessed)
+//        ->setSharingMode(oboe::SharingMode::Shared)
+        //    builder.setSampleRate(recordingFreq);
+//            ->setAudioApi(oboe::AudioApi::OpenSLES)
             ->openStream(mStream);
-
     return result;
 }
 
