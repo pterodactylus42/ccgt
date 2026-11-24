@@ -4,6 +4,7 @@ import com.example.vibetuner.audio.AudioFocusChange
 import com.example.vibetuner.audio.AudioFocusController
 import com.example.vibetuner.audio.PitchSource
 import com.example.vibetuner.data.settings.SettingsRepository
+import com.example.vibetuner.data.settings.TunerViewMode
 import com.example.vibetuner.domain.model.Note
 import com.example.vibetuner.domain.model.NoteName
 import com.example.vibetuner.domain.model.PitchReading
@@ -230,6 +231,88 @@ class TunerViewModelTest {
             assertEquals(442.0, viewModel.uiState.value.referenceA4Hz, 0.0)
         }
 
+    @Test
+    fun `pitch reading exposes detected frequency and history`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.onHostStarted(true)
+            advanceUntilIdle()
+
+            pitchSource.emitReading(PitchReading(frequencyHz = 440.0, confidence = 0.95f))
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertEquals(440.0, requireNotNull(state.detectedFrequencyHz), 0.0)
+            assertEquals(1, state.pitchHistory.size)
+            val sample = state.pitchHistory.single()
+            assertEquals(440.0, sample.frequencyHz, 0.0)
+            assertEquals(0.0, sample.cents, 0.1)
+            assertEquals(0.95f, sample.confidence, 0.0f)
+        }
+
+    @Test
+    fun `stopping listening clears detected frequency and history`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.onHostStarted(true)
+            advanceUntilIdle()
+            pitchSource.emitReading(PitchReading(frequencyHz = 440.0, confidence = 0.95f))
+            advanceUntilIdle()
+
+            viewModel.onEvent(TunerUiEvent.ToggleListening)
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertEquals(null, state.detectedFrequencyHz)
+            assertTrue(state.pitchHistory.isEmpty())
+        }
+
+    @Test
+    fun `pitch history is capped`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.onHostStarted(true)
+        advanceUntilIdle()
+
+        repeat(TunerViewModel.MAX_PITCH_HISTORY + 10) { index ->
+            pitchSource.emitReading(
+                PitchReading(frequencyHz = 440.0 + index * 0.01, confidence = 0.95f)
+            )
+        }
+        advanceUntilIdle()
+
+        val history = viewModel.uiState.value.pitchHistory
+        assertEquals(TunerViewModel.MAX_PITCH_HISTORY, history.size)
+        assertEquals(
+            440.0 + (TunerViewModel.MAX_PITCH_HISTORY + 10 - 1) * 0.01,
+            history.last().frequencyHz,
+            1e-9
+        )
+    }
+
+    @Test
+    fun `view mode change updates state and persists`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            viewModel.onEvent(TunerUiEvent.ViewModeChanged(TunerViewMode.HISTOGRAM))
+            advanceUntilIdle()
+
+            assertEquals(TunerViewMode.HISTOGRAM, viewModel.uiState.value.viewMode)
+            assertEquals(listOf(TunerViewMode.HISTOGRAM), settingsRepository.savedViewModes)
+        }
+
+    @Test
+    fun `stored view mode is loaded on initialization`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            settingsRepository.setInitialViewMode(TunerViewMode.HISTOGRAM)
+
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            assertEquals(TunerViewMode.HISTOGRAM, viewModel.uiState.value.viewMode)
+        }
+
     private fun TestScope.createViewModel(): TunerViewModel {
         val viewModel = TunerViewModel(
             pitchSource = pitchSource,
@@ -244,7 +327,7 @@ class TunerViewModelTest {
 
 private class FakePitchSource : PitchSource {
 
-    private val readingsFlow = MutableSharedFlow<PitchReading?>(extraBufferCapacity = 16)
+    private val readingsFlow = MutableSharedFlow<PitchReading?>(extraBufferCapacity = 128)
     private val errorsFlow = MutableSharedFlow<Throwable>(extraBufferCapacity = 4)
 
     override val readings: Flow<PitchReading?> = readingsFlow.asSharedFlow()
@@ -301,16 +384,28 @@ private class FakeSettingsRepository(
 ) : SettingsRepository {
 
     private val referenceFlow = MutableStateFlow(initialReferenceA4Hz)
+    private val viewModeFlow = MutableStateFlow(TunerViewMode.NEEDLE)
 
     override val referenceA4Hz: Flow<Double> = referenceFlow.asStateFlow()
+    override val viewMode: Flow<TunerViewMode> = viewModeFlow.asStateFlow()
     val savedValues = mutableListOf<Double>()
+    val savedViewModes = mutableListOf<TunerViewMode>()
 
     override suspend fun setReferenceA4Hz(referenceA4Hz: Double) {
         savedValues += referenceA4Hz
         referenceFlow.value = referenceA4Hz
     }
 
+    override suspend fun setViewMode(viewMode: TunerViewMode) {
+        savedViewModes += viewMode
+        viewModeFlow.value = viewMode
+    }
+
     fun setInitialReference(referenceA4Hz: Double) {
         referenceFlow.value = referenceA4Hz
+    }
+
+    fun setInitialViewMode(viewMode: TunerViewMode) {
+        viewModeFlow.value = viewMode
     }
 }

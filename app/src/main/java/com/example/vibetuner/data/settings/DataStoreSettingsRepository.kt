@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.vibetuner.domain.model.TuningTarget
 import java.io.IOException
@@ -20,8 +21,7 @@ private val Context.settingsDataStore: DataStore<Preferences> by preferencesData
 class DataStoreSettingsRepository(context: Context) : SettingsRepository {
 
     private val dataStore = context.applicationContext.settingsDataStore
-
-    override val referenceA4Hz: Flow<Double> = dataStore.data
+    private val preferences = dataStore.data
         .catch { throwable ->
             if (throwable is IOException) {
                 emit(emptyPreferences())
@@ -29,11 +29,20 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
                 throw throwable
             }
         }
+
+    override val referenceA4Hz: Flow<Double> = preferences
         .map { preferences ->
             val storedReference = preferences[REFERENCE_A4_HZ]
                 ?: return@map TuningTarget.DEFAULT_REFERENCE_A4_HZ
             runCatching { TuningTarget(storedReference).referenceA4Hz }
                 .getOrDefault(TuningTarget.DEFAULT_REFERENCE_A4_HZ)
+        }
+
+    override val viewMode: Flow<TunerViewMode> = preferences
+        .map { preferences ->
+            val storedView = preferences[VIEW_MODE] ?: return@map TunerViewMode.NEEDLE
+            runCatching { TunerViewMode.valueOf(storedView) }
+                .getOrDefault(TunerViewMode.NEEDLE)
         }
 
     override suspend fun setReferenceA4Hz(referenceA4Hz: Double) {
@@ -43,7 +52,14 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
         }
     }
 
+    override suspend fun setViewMode(viewMode: TunerViewMode) {
+        dataStore.edit { preferences ->
+            preferences[VIEW_MODE] = viewMode.name
+        }
+    }
+
     private companion object {
         val REFERENCE_A4_HZ = doublePreferencesKey("reference_a4_hz")
+        val VIEW_MODE = stringPreferencesKey("tuner_view_mode")
     }
 }

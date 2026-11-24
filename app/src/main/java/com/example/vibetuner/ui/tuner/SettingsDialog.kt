@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -17,15 +19,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.vibetuner.R
+import com.example.vibetuner.data.settings.TunerViewMode
 import com.example.vibetuner.domain.model.TuningTarget
 import kotlin.math.roundToInt
 
 @Composable
-fun ReferencePitchDialog(
+fun SettingsDialog(
     referenceA4Hz: Double,
+    viewMode: TunerViewMode,
     onReferenceChanged: (Double) -> Unit,
+    onViewModeChanged: (TunerViewMode) -> Unit,
     onDismiss: () -> Unit
 ) {
     var sliderValue by remember(referenceA4Hz) {
@@ -34,15 +41,43 @@ fun ReferencePitchDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Reference pitch") },
+        title = { Text(stringResource(R.string.settings_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 Text(
-                    text = "Set the frequency of A4. Orchestras commonly use 440 Hz or 442 Hz.",
+                    text = stringResource(R.string.settings_display),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ChoiceButton(
+                        label = stringResource(R.string.view_needle),
+                        selected = viewMode == TunerViewMode.NEEDLE,
+                        onClick = { onViewModeChanged(TunerViewMode.NEEDLE) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    ChoiceButton(
+                        label = stringResource(R.string.view_histogram),
+                        selected = viewMode == TunerViewMode.HISTOGRAM,
+                        onClick = { onViewModeChanged(TunerViewMode.HISTOGRAM) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.settings_reference_pitch),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = stringResource(R.string.settings_reference_pitch_body),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
-                    text = "A4 = ${sliderValue.roundToInt()} Hz",
+                    text = stringResource(R.string.reference_a4_value, sliderValue.roundToInt()),
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center
@@ -60,7 +95,7 @@ fun ReferencePitchDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    ReferencePresetButton(
+                    ChoiceButton(
                         label = "440 Hz",
                         selected = referenceA4Hz == 440.0,
                         onClick = {
@@ -69,7 +104,7 @@ fun ReferencePitchDialog(
                         },
                         modifier = Modifier.weight(1f)
                     )
-                    ReferencePresetButton(
+                    ChoiceButton(
                         label = "442 Hz",
                         selected = referenceA4Hz == 442.0,
                         onClick = {
@@ -80,8 +115,11 @@ fun ReferencePitchDialog(
                     )
                 }
                 Text(
-                    text = "Range ${TuningTarget.MIN_REFERENCE_A4_HZ.roundToInt()}\u2013" +
-                        "${TuningTarget.MAX_REFERENCE_A4_HZ.roundToInt()} Hz",
+                    text = stringResource(
+                        R.string.reference_range,
+                        TuningTarget.MIN_REFERENCE_A4_HZ.roundToInt(),
+                        TuningTarget.MAX_REFERENCE_A4_HZ.roundToInt()
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -89,14 +127,14 @@ fun ReferencePitchDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Done")
+                Text(stringResource(R.string.action_done))
             }
         }
     )
 }
 
 @Composable
-private fun ReferencePresetButton(
+private fun ChoiceButton(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,

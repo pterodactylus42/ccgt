@@ -30,12 +30,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.vibetuner.R
+import com.example.vibetuner.data.settings.TunerViewMode
 import com.example.vibetuner.domain.model.Note
 import com.example.vibetuner.domain.model.NoteName
 import com.example.vibetuner.domain.model.TuningState
 import com.example.vibetuner.domain.model.TuningStatus
 import com.example.vibetuner.ui.theme.TunerGreen
 import com.example.vibetuner.ui.theme.VibeTunerTheme
+import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -56,7 +58,12 @@ fun TunerScreen(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
                     TextButton(onClick = { onEvent(TunerUiEvent.OpenSettings) }) {
-                        Text("A4 ${formatReference(state.referenceA4Hz)} Hz")
+                        Text(
+                            stringResource(
+                                R.string.reference_frequency_button,
+                                formatReference(state.referenceA4Hz)
+                            )
+                        )
                     }
                 }
             )
@@ -80,10 +87,14 @@ fun TunerScreen(
     }
 
     if (state.isSettingsOpen) {
-        ReferencePitchDialog(
+        SettingsDialog(
             referenceA4Hz = state.referenceA4Hz,
+            viewMode = state.viewMode,
             onReferenceChanged = { referenceA4Hz ->
                 onEvent(TunerUiEvent.ReferenceFrequencyChanged(referenceA4Hz))
+            },
+            onViewModeChanged = { viewMode ->
+                onEvent(TunerUiEvent.ViewModeChanged(viewMode))
             },
             onDismiss = { onEvent(TunerUiEvent.DismissSettings) }
         )
@@ -106,21 +117,32 @@ private fun TuningContent(
         Spacer(Modifier.height(16.dp))
         NoteDisplay(state)
         Spacer(Modifier.height(8.dp))
-        TuningMeter(
-            tuning = state.tuning,
-            isListening = state.isListening,
-            modifier = Modifier.fillMaxWidth()
-        )
+        when (state.viewMode) {
+            TunerViewMode.NEEDLE -> TuningMeter(
+                tuning = state.tuning,
+                isListening = state.isListening,
+                modifier = Modifier.fillMaxWidth(),
+                detectedFrequencyHz = state.detectedFrequencyHz
+            )
+
+            TunerViewMode.HISTOGRAM -> PitchHistogram(
+                samples = state.pitchHistory,
+                isListening = state.isListening,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         Spacer(Modifier.height(8.dp))
         Text(
-            text = state.tuning?.let { tuning -> formatCents(tuning.cents) } ?: "--",
+            text = state.tuning?.let { tuning ->
+                stringResource(R.string.cents_value, formatCentsValue(tuning.cents))
+            } ?: stringResource(R.string.value_unknown),
             style = MaterialTheme.typography.headlineMedium,
             color = tuningStatusColor(state.tuning?.status)
         )
         val confidence = state.tuning?.confidence
         if (confidence != null && confidence < LOW_CONFIDENCE_THRESHOLD) {
             Text(
-                text = "Low signal",
+                text = stringResource(R.string.low_signal),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -133,7 +155,7 @@ private fun TuningContent(
 
         Spacer(Modifier.height(24.dp))
         Text(
-            text = "Play one note at a time near the microphone.",
+            text = stringResource(R.string.play_note_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -162,7 +184,7 @@ private fun NoteDisplay(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = tuning?.note?.displayName ?: "--",
+            text = tuning?.note?.displayName ?: stringResource(R.string.value_unknown),
             fontSize = 104.sp,
             lineHeight = 108.sp,
             fontWeight = FontWeight.Bold,
@@ -205,13 +227,13 @@ private fun PermissionContent(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Microphone access",
+                        text = stringResource(R.string.permission_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold
                     )
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        text = "Vibe Tuner listens to one note at a time to show how far it is from the target pitch. Audio is processed on this device and is never recorded.",
+                        text = stringResource(R.string.permission_body),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -223,16 +245,16 @@ private fun PermissionContent(
                     ) {
                         Text(
                             if (permission == MicrophonePermission.UNKNOWN) {
-                                "Allow microphone"
+                                stringResource(R.string.permission_allow)
                             } else {
-                                "Request again"
+                                stringResource(R.string.permission_request_again)
                             }
                         )
                     }
                     if (permission == MicrophonePermission.DENIED) {
                         Spacer(Modifier.height(12.dp))
                         Text(
-                            text = "If the system no longer shows a prompt, enable Microphone in app settings.",
+                            text = stringResource(R.string.permission_denied_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                             textAlign = TextAlign.Center
@@ -242,7 +264,7 @@ private fun PermissionContent(
                             onClick = onOpenSettings,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Open app settings")
+                            Text(stringResource(R.string.permission_open_settings))
                         }
                     }
                 }
@@ -268,25 +290,27 @@ private fun ErrorCard(message: String) {
     }
 }
 
+@Composable
 private fun listeningButtonLabel(state: TunerUiState): String = when {
-    state.isListening -> "Pause"
-    state.errorMessage != null -> "Try again"
-    state.isPaused -> "Resume"
-    else -> "Start"
+    state.isListening -> stringResource(R.string.action_pause)
+    state.errorMessage != null -> stringResource(R.string.action_try_again)
+    state.isPaused -> stringResource(R.string.action_resume)
+    else -> stringResource(R.string.action_start)
 }
 
+@Composable
 private fun tuningLabel(state: TunerUiState): String {
     val tuning = state.tuning
     return when {
         tuning != null -> when (tuning.status) {
-            TuningStatus.IN_TUNE -> "In tune"
-            TuningStatus.FLAT -> "Too flat"
-            TuningStatus.SHARP -> "Too sharp"
+            TuningStatus.IN_TUNE -> stringResource(R.string.status_in_tune)
+            TuningStatus.FLAT -> stringResource(R.string.status_too_flat)
+            TuningStatus.SHARP -> stringResource(R.string.status_too_sharp)
         }
 
-        state.isListening -> "Listening for a note"
-        state.isPaused -> "Paused"
-        else -> "Ready"
+        state.isListening -> stringResource(R.string.status_listening)
+        state.isPaused -> stringResource(R.string.status_paused)
+        else -> stringResource(R.string.status_ready)
     }
 }
 
@@ -299,18 +323,32 @@ internal fun tuningStatusColor(status: TuningStatus?): Color = when (status) {
     null -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
-internal fun formatCents(cents: Double): String {
+internal fun formatCentsValue(cents: Double): String {
     val rounded = if (abs(cents) < 0.05) 0.0 else cents
     val sign = if (rounded > 0.0) "+" else ""
-    return "$sign${String.format(Locale.US, "%.1f", rounded)} cents"
+    val format = NumberFormat.getNumberInstance(Locale.getDefault())
+    format.minimumFractionDigits = 1
+    format.maximumFractionDigits = 1
+    return sign + format.format(rounded)
+}
+
+internal fun formatFrequency(frequencyHz: Double): String {
+    val format = NumberFormat.getNumberInstance(Locale.getDefault())
+    format.minimumFractionDigits = 1
+    format.maximumFractionDigits = 1
+    return format.format(frequencyHz)
 }
 
 internal fun formatReference(referenceA4Hz: Double): String {
     val rounded = referenceA4Hz.roundToInt()
+    val format = NumberFormat.getNumberInstance(Locale.getDefault())
     return if (abs(referenceA4Hz - rounded) < 0.05) {
-        rounded.toString()
+        format.maximumFractionDigits = 0
+        format.format(rounded)
     } else {
-        String.format(Locale.US, "%.1f", referenceA4Hz)
+        format.minimumFractionDigits = 1
+        format.maximumFractionDigits = 1
+        format.format(referenceA4Hz)
     }
 }
 
@@ -330,6 +368,40 @@ private fun TunerScreenPreview() {
                     status = TuningStatus.IN_TUNE,
                     confidence = 0.91f
                 ),
+                detectedFrequencyHz = 440.6,
+                isListening = true
+            ),
+            onEvent = {},
+            onRequestMicrophonePermission = {},
+            onOpenAppSettings = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HistogramScreenPreview() {
+    VibeTunerTheme(dynamicColor = false) {
+        TunerScreen(
+            state = TunerUiState(
+                permission = MicrophonePermission.GRANTED,
+                referenceA4Hz = 440.0,
+                tuning = TuningState(
+                    note = Note(NoteName.A, 4),
+                    cents = 1.2,
+                    status = TuningStatus.IN_TUNE,
+                    confidence = 0.93f
+                ),
+                detectedFrequencyHz = 440.3,
+                pitchHistory = List(24) { index ->
+                    PitchSample(
+                        timestampNanos = System.nanoTime() - index * 46_000_000L,
+                        frequencyHz = 440.0 + index * 0.1,
+                        cents = (index - 12) * 1.5,
+                        confidence = 0.9f
+                    )
+                },
+                viewMode = TunerViewMode.HISTOGRAM,
                 isListening = true
             ),
             onEvent = {},

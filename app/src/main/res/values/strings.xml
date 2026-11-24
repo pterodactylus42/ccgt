@@ -1,3 +1,49 @@
 <resources>
     <string name="app_name">Vibe Tuner</string>
+
+    <string name="reference_frequency_button">A4 %1$s Hz</string>
+    <string name="cents_value">%1$s cents</string>
+    <string name="frequency_value">%1$s Hz</string>
+    <string name="value_unknown">--</string>
+    <string name="cents_negative_max">\u221250</string>
+    <string name="cents_center">0</string>
+    <string name="cents_positive_max">+50</string>
+
+    <string name="status_in_tune">In tune</string>
+    <string name="status_too_flat">Too flat</string>
+    <string name="status_too_sharp">Too sharp</string>
+    <string name="status_listening">Listening for a note</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_ready">Ready</string>
+    <string name="low_signal">Low signal</string>
+    <string name="play_note_hint">Play one note at a time near the microphone.</string>
+
+    <string name="action_start">Start</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_try_again">Try again</string>
+    <string name="action_done">Done</string>
+
+    <string name="permission_title">Microphone access</string>
+    <string name="permission_body">Vibe Tuner listens to one note at a time to show how far it is from the target pitch. Audio is processed on this device and is never recorded.</string>
+    <string name="permission_allow">Allow microphone</string>
+    <string name="permission_request_again">Request again</string>
+    <string name="permission_denied_hint">If the system no longer shows a prompt, enable Microphone in app settings.</string>
+    <string name="permission_open_settings">Open app settings</string>
+
+    <string name="tuning_meter_description">Tuning meter, %1$s, %2$s, %3$s</string>
+    <string name="tuning_meter_no_pitch">Tuning meter, no pitch detected</string>
+
+    <string name="pitch_histogram_description">Pitch histogram, %1$d readings</string>
+    <string name="pitch_histogram_empty_description">Pitch histogram, no readings yet</string>
+    <string name="pitch_histogram_empty">Waiting for a note</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_display">Display</string>
+    <string name="view_needle">Needle</string>
+    <string name="view_histogram">Histogram</string>
+    <string name="settings_reference_pitch">Reference pitch</string>
+    <string name="settings_reference_pitch_body">Set the frequency of A4. Orchestras commonly use 440 Hz or 442 Hz.</string>
+    <string name="reference_a4_value">A4 = %1$d Hz</string>
+    <string name="reference_range">Range %1$d\u2013%2$d Hz</string>
 </resources>

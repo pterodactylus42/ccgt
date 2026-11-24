@@ -1,5 +1,7 @@
 package com.example.vibetuner.ui.tuner
 
+import com.example.vibetuner.data.settings.TunerViewMode
+
 sealed interface TunerUiEvent {
     data object ToggleListening : TunerUiEvent
 
@@ -8,4 +10,6 @@ sealed interface TunerUiEvent {
     data object DismissSettings : TunerUiEvent
 
     data class ReferenceFrequencyChanged(val referenceA4Hz: Double) : TunerUiEvent
+
+    data class ViewModeChanged(val viewMode: TunerViewMode) : TunerUiEvent
 }

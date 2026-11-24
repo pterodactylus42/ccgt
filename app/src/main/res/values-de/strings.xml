@@ -1,0 +1,47 @@
+<resources>
+    <string name="reference_frequency_button">A4 %1$s Hz</string>
+    <string name="cents_value">%1$s Cent</string>
+    <string name="frequency_value">%1$s Hz</string>
+    <string name="value_unknown">--</string>
+    <string name="cents_negative_max">\u221250</string>
+    <string name="cents_center">0</string>
+    <string name="cents_positive_max">+50</string>
+
+    <string name="status_in_tune">Gestimmt</string>
+    <string name="status_too_flat">Zu tief</string>
+    <string name="status_too_sharp">Zu hoch</string>
+    <string name="status_listening">Warte auf einen Ton</string>
+    <string name="status_paused">Pausiert</string>
+    <string name="status_ready">Bereit</string>
+    <string name="low_signal">Schwaches Signal</string>
+    <string name="play_note_hint">Spiele jeweils einen Ton in der Nähe des Mikrofons.</string>
+
+    <string name="action_start">Starten</string>
+    <string name="action_pause">Pausieren</string>
+    <string name="action_resume">Fortsetzen</string>
+    <string name="action_try_again">Erneut versuchen</string>
+    <string name="action_done">Fertig</string>
+
+    <string name="permission_title">Mikrofonzugriff</string>
+    <string name="permission_body">Vibe Tuner hört jeweils einen Ton, um anzuzeigen, wie weit er von der Zieltonhöhe entfernt ist. Audio wird auf diesem Gerät verarbeitet und nie aufgezeichnet.</string>
+    <string name="permission_allow">Mikrofon erlauben</string>
+    <string name="permission_request_again">Erneut anfragen</string>
+    <string name="permission_denied_hint">Wenn das System keine Abfrage mehr anzeigt, aktiviere das Mikrofon in den App-Einstellungen.</string>
+    <string name="permission_open_settings">App-Einstellungen öffnen</string>
+
+    <string name="tuning_meter_description">Stimmgerät, %1$s, %2$s, %3$s</string>
+    <string name="tuning_meter_no_pitch">Stimmgerät, keine Tonhöhe erkannt</string>
+
+    <string name="pitch_histogram_description">Tonhöhen-Histogramm, %1$d Messwerte</string>
+    <string name="pitch_histogram_empty_description">Tonhöhen-Histogramm, noch keine Messwerte</string>
+    <string name="pitch_histogram_empty">Warte auf einen Ton</string>
+
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_display">Anzeige</string>
+    <string name="view_needle">Zeiger</string>
+    <string name="view_histogram">Histogramm</string>
+    <string name="settings_reference_pitch">Referenztonhöhe</string>
+    <string name="settings_reference_pitch_body">Stelle die Frequenz von A4 ein. Orchester verwenden häufig 440 Hz oder 442 Hz.</string>
+    <string name="reference_a4_value">A4 = %1$d Hz</string>
+    <string name="reference_range">Bereich %1$d\u2013%2$d Hz</string>
+</resources>

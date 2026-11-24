@@ -7,6 +7,7 @@ import com.example.vibetuner.audio.AudioFocusChange
 import com.example.vibetuner.audio.AudioFocusController
 import com.example.vibetuner.audio.PitchSource
 import com.example.vibetuner.data.settings.SettingsRepository
+import com.example.vibetuner.data.settings.TunerViewMode
 import com.example.vibetuner.domain.model.PitchReading
 import com.example.vibetuner.domain.model.TuningTarget
 import com.example.vibetuner.domain.tuning.TuningEvaluator
@@ -42,12 +43,40 @@ class TunerViewModel(
         }
 
         viewModelScope.launch {
+            settingsRepository.viewMode
+                .catch { emit(TunerViewMode.NEEDLE) }
+                .collect { viewMode ->
+                    applyViewMode(viewMode, persist = false)
+                }
+        }
+
+        viewModelScope.launch {
             pitchSource.readings
                 .catch { throwable -> handleAudioError(throwable) }
                 .collect { reading ->
                     lastReading = reading
                     val tuning = reading?.let { value -> evaluate(value) }
-                    _uiState.update { state -> state.copy(tuning = tuning) }
+                    val sample = if (reading != null && tuning != null) {
+                        PitchSample(
+                            timestampNanos = System.nanoTime(),
+                            frequencyHz = reading.frequencyHz,
+                            cents = tuning.cents,
+                            confidence = tuning.confidence
+                        )
+                    } else {
+                        null
+                    }
+                    _uiState.update { state ->
+                        state.copy(
+                            tuning = tuning,
+                            detectedFrequencyHz = reading?.frequencyHz,
+                            pitchHistory = if (sample != null) {
+                                state.pitchHistory.plus(sample).takeLast(MAX_PITCH_HISTORY)
+                            } else {
+                                state.pitchHistory
+                            }
+                        )
+                    }
                 }
         }
 
@@ -63,6 +92,7 @@ class TunerViewModel(
             TunerUiEvent.DismissSettings -> _uiState.update { it.copy(isSettingsOpen = false) }
             is TunerUiEvent.ReferenceFrequencyChanged ->
                 applyReference(event.referenceA4Hz, persist = true)
+            is TunerUiEvent.ViewModeChanged -> applyViewMode(event.viewMode, persist = true)
         }
     }
 
@@ -138,6 +168,8 @@ class TunerViewModel(
                     isListening = false,
                     isPaused = true,
                     tuning = null,
+                    detectedFrequencyHz = null,
+                    pitchHistory = emptyList(),
                     errorMessage = "Audio focus is unavailable. Stop other audio and try again."
                 )
             }
@@ -154,6 +186,8 @@ class TunerViewModel(
                 isListening = true,
                 isPaused = false,
                 tuning = null,
+                detectedFrequencyHz = null,
+                pitchHistory = emptyList(),
                 errorMessage = null
             )
         }
@@ -169,7 +203,9 @@ class TunerViewModel(
             it.copy(
                 isListening = false,
                 isPaused = paused,
-                tuning = null
+                tuning = null,
+                detectedFrequencyHz = null,
+                pitchHistory = emptyList()
             )
         }
     }
@@ -198,16 +234,32 @@ class TunerViewModel(
         tuningTarget = target
         val tuning = lastReading?.let { reading -> evaluate(reading) }
 
-        _uiState.update {
-            it.copy(
+        _uiState.update { state ->
+            state.copy(
                 referenceA4Hz = target.referenceA4Hz,
-                tuning = tuning
+                tuning = tuning,
+                pitchHistory = state.pitchHistory.mapNotNull { sample ->
+                    val reading = PitchReading(sample.frequencyHz, sample.confidence)
+                    evaluate(reading)?.let { evaluated -> sample.copy(cents = evaluated.cents) }
+                }
             )
         }
 
         if (persist) {
             viewModelScope.launch {
                 runCatching { settingsRepository.setReferenceA4Hz(target.referenceA4Hz) }
+            }
+        }
+    }
+
+    private fun applyViewMode(viewMode: TunerViewMode, persist: Boolean) {
+        _uiState.update { state ->
+            state.copy(viewMode = viewMode)
+        }
+
+        if (persist) {
+            viewModelScope.launch {
+                runCatching { settingsRepository.setViewMode(viewMode) }
             }
         }
     }
@@ -243,6 +295,8 @@ class TunerViewModel(
                 isListening = false,
                 isPaused = true,
                 tuning = null,
+                detectedFrequencyHz = null,
+                pitchHistory = emptyList(),
                 errorMessage = throwable.message
                     ?.takeIf { message -> message.isNotBlank() }
                     ?: "Microphone input failed."
@@ -251,6 +305,8 @@ class TunerViewModel(
     }
 
     companion object {
+        const val MAX_PITCH_HISTORY = 64
+
         fun factory(
             pitchSource: PitchSource,
             audioFocusController: AudioFocusController,

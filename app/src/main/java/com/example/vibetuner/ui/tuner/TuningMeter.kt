@@ -17,10 +17,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.vibetuner.R
 import com.example.vibetuner.domain.model.TuningState
+import com.example.vibetuner.domain.model.TuningStatus
 import com.example.vibetuner.ui.theme.TunerGreen
 import kotlin.math.cos
 import kotlin.math.min
@@ -30,7 +34,8 @@ import kotlin.math.sin
 fun TuningMeter(
     tuning: TuningState?,
     isListening: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    detectedFrequencyHz: Double? = null
 ) {
     val cents = tuning?.cents?.coerceIn(-50.0, 50.0)?.toFloat() ?: 0f
     val needleCents = animateFloatAsState(
@@ -52,12 +57,31 @@ fun TuningMeter(
     } else {
         mutedColor.copy(alpha = 0.55f)
     }
+    val frequencyLabel = detectedFrequencyHz
+        ?.let { hz -> stringResource(R.string.frequency_value, formatFrequency(hz)) }
+        ?: stringResource(R.string.value_unknown)
     val accessibilityDescription = tuning?.let { value ->
-        val status = value.status.name.lowercase().replace('_', ' ')
-        "Tuning meter, ${formatCents(value.cents)}, $status"
-    } ?: "Tuning meter, no pitch detected"
+        stringResource(
+            R.string.tuning_meter_description,
+            frequencyLabel,
+            stringResource(R.string.cents_value, formatCentsValue(value.cents)),
+            tuningStatusLabel(value.status)
+        )
+    } ?: stringResource(R.string.tuning_meter_no_pitch)
+    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     Column(modifier = modifier) {
+        Text(
+            text = frequencyLabel,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.titleMedium,
+            color = if (detectedFrequencyHz != null) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                labelColor
+            }
+        )
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -158,22 +182,29 @@ fun TuningMeter(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "\u221250",
+                text = stringResource(R.string.cents_negative_max),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = labelColor
             )
             Text(
-                text = "0",
+                text = stringResource(R.string.cents_center),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = labelColor
             )
             Text(
-                text = "+50",
+                text = stringResource(R.string.cents_positive_max),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = labelColor
             )
         }
     }
+}
+
+@Composable
+private fun tuningStatusLabel(status: TuningStatus): String = when (status) {
+    TuningStatus.IN_TUNE -> stringResource(R.string.status_in_tune)
+    TuningStatus.FLAT -> stringResource(R.string.status_too_flat)
+    TuningStatus.SHARP -> stringResource(R.string.status_too_sharp)
 }
 
 private const val LOW_CONFIDENCE_THRESHOLD = 0.8f

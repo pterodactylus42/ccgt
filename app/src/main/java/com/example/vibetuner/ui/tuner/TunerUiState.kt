@@ -1,5 +1,6 @@
 package com.example.vibetuner.ui.tuner
 
+import com.example.vibetuner.data.settings.TunerViewMode
 import com.example.vibetuner.domain.model.TuningState
 import com.example.vibetuner.domain.model.TuningTarget
 
@@ -13,6 +14,9 @@ data class TunerUiState(
     val permission: MicrophonePermission = MicrophonePermission.UNKNOWN,
     val referenceA4Hz: Double = TuningTarget.DEFAULT_REFERENCE_A4_HZ,
     val tuning: TuningState? = null,
+    val detectedFrequencyHz: Double? = null,
+    val pitchHistory: List<PitchSample> = emptyList(),
+    val viewMode: TunerViewMode = TunerViewMode.NEEDLE,
     val isListening: Boolean = false,
     val isPaused: Boolean = false,
     val isSettingsOpen: Boolean = false,
