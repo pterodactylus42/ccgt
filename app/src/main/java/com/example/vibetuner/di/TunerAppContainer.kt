@@ -1,7 +1,9 @@
 package com.example.vibetuner.di
 
 import android.content.Context
+import android.media.AudioManager
 import com.example.vibetuner.audio.AndroidAudioFocusController
+import com.example.vibetuner.audio.AudioCaptureProfile
 import com.example.vibetuner.audio.AudioEngine
 import com.example.vibetuner.audio.AudioFocusController
 import com.example.vibetuner.audio.AudioRecordSource
@@ -15,7 +17,16 @@ class TunerAppContainer(context: Context) {
     private val appContext = context.applicationContext
 
     val pitchSource: PitchSource by lazy {
-        AudioEngine(audioSourceFactory = { AudioRecordSource() })
+        val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        val captureProfile = AudioCaptureProfile.fromDeviceValues(
+            nativeSampleRateHz = audioManager
+                ?.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)
+                ?.toIntOrNull(),
+            nativeFramesPerBuffer = audioManager
+                ?.getProperty(AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER)
+                ?.toIntOrNull()
+        )
+        AudioEngine(audioSourceFactory = { AudioRecordSource(profile = captureProfile) })
     }
 
     val audioFocusController: AudioFocusController by lazy {

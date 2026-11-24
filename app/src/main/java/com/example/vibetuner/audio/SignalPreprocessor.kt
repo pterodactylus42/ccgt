@@ -1,6 +1,7 @@
 package com.example.vibetuner.audio
 
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sqrt
 
 class SignalPreprocessor(
@@ -16,6 +17,7 @@ class SignalPreprocessor(
     }
 
     private val highPassFilter = OnePoleHighPassFilter(highPassCutoffHz, sampleRateHz)
+    private var window = FloatArray(0)
 
     fun process(frame: FloatArray): Boolean {
         if (frame.isEmpty()) return false
@@ -27,11 +29,28 @@ class SignalPreprocessor(
             sumOfSquares += filtered * filtered
         }
         val rms = sqrt(sumOfSquares / frame.size).toFloat()
-        return rms.isFinite() && rms >= minRms
+        if (!rms.isFinite() || rms < minRms) return false
+
+        ensureWindow(frame.size)
+        for (index in frame.indices) {
+            frame[index] *= window[index]
+        }
+        return true
     }
 
     fun reset() {
         highPassFilter.reset()
+    }
+
+    private fun ensureWindow(size: Int) {
+        if (window.size == size) return
+        window = FloatArray(size) { index ->
+            if (size <= 1) {
+                1f
+            } else {
+                (0.5 - 0.5 * cos(2.0 * PI * index / (size - 1))).toFloat()
+            }
+        }
     }
 
     companion object {

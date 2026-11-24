@@ -1,8 +1,10 @@
 package com.example.vibetuner.audio
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 class SignalPreprocessorTest {
 
@@ -53,5 +55,21 @@ class SignalPreprocessorTest {
         )
 
         assertTrue(preprocessor.process(lowTone))
+    }
+
+    @Test
+    fun appliesHannWindowToAcceptedFrame() {
+        val preprocessor = SignalPreprocessor(sampleRateHz)
+        val tone = TestSignals.sine(
+            frequencyHz = 440.0,
+            sampleCount = 4096,
+            sampleRateHz = sampleRateHz
+        )
+
+        assertTrue(preprocessor.process(tone))
+
+        assertEquals(0f, tone.first(), 1e-6f)
+        assertEquals(0f, tone.last(), 1e-6f)
+        assertTrue(abs(tone[tone.size / 2]) > 0.1f)
     }
 }

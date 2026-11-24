@@ -1,6 +1,7 @@
 package com.example.vibetuner.audio
 
 import com.example.vibetuner.domain.model.PitchReading
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
@@ -63,6 +64,19 @@ class AudioPipelineTest {
         }
     }
 
+    @Test
+    fun skipsPitchDetectionForSilence() {
+        val detector = CountingPitchDetector()
+        val pipeline = AudioPipeline(sampleRateHz, detector = detector)
+        val readings = feedInChunks(
+            pipeline,
+            TestSignals.silence(chunkSize * 8)
+        )
+
+        assertTrue(readings.all { it == null })
+        assertEquals(0, detector.invocations)
+    }
+
     private fun feedInChunks(
         pipeline: AudioPipeline,
         samples: FloatArray
@@ -74,5 +88,15 @@ class AudioPipelineTest {
             offset += chunkSize
         }
         return readings
+    }
+
+    private class CountingPitchDetector : PitchDetector {
+        var invocations = 0
+            private set
+
+        override fun detect(samples: FloatArray, sampleRateHz: Int): PitchReading? {
+            invocations++
+            return null
+        }
     }
 }

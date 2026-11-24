@@ -8,13 +8,15 @@ import android.os.Process
 
 class AudioRecordSource(
     private val frameSize: Int = DEFAULT_FRAME_SIZE,
-    private val preferredSampleRates: IntArray = DEFAULT_SAMPLE_RATES
+    private val profile: AudioCaptureProfile = AudioCaptureProfile.fromDeviceValues(null, null)
 ) : AudioSource {
 
     init {
         require(frameSize > 0) { "frameSize must be positive" }
-        require(preferredSampleRates.isNotEmpty()) { "At least one sample rate is required" }
     }
+
+    private val captureChunkFrames =
+        profile.preferredBufferFrames?.coerceIn(1, frameSize) ?: frameSize
 
     private val lock = Any()
     @Volatile
@@ -56,7 +58,7 @@ class AudioRecordSource(
                 error("AudioRecord did not enter recording state")
             }
 
-            val shortBuffer = ShortArray(frameSize)
+            val shortBuffer = ShortArray(captureChunkFrames)
             while (running) {
                 val read = openedRecord.read(shortBuffer, 0, shortBuffer.size, AudioRecord.READ_BLOCKING)
                 if (read > 0) {
@@ -82,7 +84,7 @@ class AudioRecordSource(
     }
 
     private fun openAudioRecord(): Pair<AudioRecord, Int> {
-        for (sampleRateHz in preferredSampleRates) {
+        for (sampleRateHz in profile.sampleRatesHz) {
             val minBufferSize = AudioRecord.getMinBufferSize(
                 sampleRateHz,
                 AudioFormat.CHANNEL_IN_MONO,
@@ -90,7 +92,13 @@ class AudioRecordSource(
             )
             if (minBufferSize <= 0) continue
 
-            val bufferSize = maxOf(minBufferSize, frameSize * BYTES_PER_SAMPLE * BUFFER_HEADROOM)
+            val deviceBufferSize =
+                (profile.preferredBufferFrames ?: 0) * BYTES_PER_SAMPLE * BUFFER_HEADROOM
+            val bufferSize = maxOf(
+                minBufferSize,
+                frameSize * BYTES_PER_SAMPLE * BUFFER_HEADROOM,
+                deviceBufferSize
+            )
             val format = AudioFormat.Builder()
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                 .setSampleRate(sampleRateHz)
@@ -135,7 +143,6 @@ class AudioRecordSource(
 
     companion object {
         const val DEFAULT_FRAME_SIZE = 4096
-        val DEFAULT_SAMPLE_RATES = intArrayOf(44_100, 48_000)
         private const val PCM_16BIT_SCALE = 32_768f
         private const val BYTES_PER_SAMPLE = 2
         private const val BUFFER_HEADROOM = 2
