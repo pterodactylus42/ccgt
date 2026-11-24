@@ -1,0 +1,274 @@
+package com.example.vibetuner.ui.tuner
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.example.vibetuner.audio.AudioFocusChange
+import com.example.vibetuner.audio.AudioFocusController
+import com.example.vibetuner.audio.PitchSource
+import com.example.vibetuner.data.settings.SettingsRepository
+import com.example.vibetuner.domain.model.PitchReading
+import com.example.vibetuner.domain.model.TuningTarget
+import com.example.vibetuner.domain.tuning.TuningEvaluator
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+class TunerViewModel(
+    private val pitchSource: PitchSource,
+    private val audioFocusController: AudioFocusController,
+    private val settingsRepository: SettingsRepository,
+    private val tuningEvaluator: TuningEvaluator = TuningEvaluator()
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(TunerUiState())
+    val uiState: StateFlow<TunerUiState> = _uiState.asStateFlow()
+
+    private var isForeground = false
+    private var userPaused = false
+    private var lastReading: PitchReading? = null
+    private var tuningTarget = TuningTarget()
+
+    init {
+        viewModelScope.launch {
+            settingsRepository.referenceA4Hz
+                .catch { emit(TuningTarget.DEFAULT_REFERENCE_A4_HZ) }
+                .collect { referenceA4Hz ->
+                    applyReference(referenceA4Hz, persist = false)
+                }
+        }
+
+        viewModelScope.launch {
+            pitchSource.readings
+                .catch { throwable -> handleAudioError(throwable) }
+                .collect { reading ->
+                    lastReading = reading
+                    val tuning = reading?.let { value -> evaluate(value) }
+                    _uiState.update { state -> state.copy(tuning = tuning) }
+                }
+        }
+
+        viewModelScope.launch {
+            pitchSource.errors.collect { throwable -> handleAudioError(throwable) }
+        }
+    }
+
+    fun onEvent(event: TunerUiEvent) {
+        when (event) {
+            TunerUiEvent.ToggleListening -> toggleListening()
+            TunerUiEvent.OpenSettings -> _uiState.update { it.copy(isSettingsOpen = true) }
+            TunerUiEvent.DismissSettings -> _uiState.update { it.copy(isSettingsOpen = false) }
+            is TunerUiEvent.ReferenceFrequencyChanged ->
+                applyReference(event.referenceA4Hz, persist = true)
+        }
+    }
+
+    fun onHostStarted(hasMicrophonePermission: Boolean) {
+        isForeground = true
+
+        if (hasMicrophonePermission) {
+            updatePermission(granted = true)
+            if (userPaused) {
+                _uiState.update { it.copy(isPaused = true) }
+            } else {
+                startListening()
+            }
+        } else {
+            _uiState.update {
+                it.copy(
+                    permission = if (it.permission == MicrophonePermission.UNKNOWN) {
+                        MicrophonePermission.UNKNOWN
+                    } else {
+                        MicrophonePermission.DENIED
+                    }
+                )
+            }
+            stopListening(abandonFocus = true, paused = false)
+        }
+    }
+
+    fun onHostStopped() {
+        isForeground = false
+        stopListening(abandonFocus = true, paused = false)
+    }
+
+    fun onPermissionChanged(granted: Boolean) {
+        updatePermission(granted)
+
+        if (granted) {
+            if (isForeground && !userPaused) {
+                startListening()
+            }
+        } else {
+            stopListening(abandonFocus = true, paused = false)
+        }
+    }
+
+    override fun onCleared() {
+        runCatching { pitchSource.stop() }
+        audioFocusController.abandonFocus()
+        super.onCleared()
+    }
+
+    private fun toggleListening() {
+        if (_uiState.value.permission != MicrophonePermission.GRANTED) return
+
+        if (_uiState.value.isListening) {
+            userPaused = true
+            stopListening(abandonFocus = true, paused = true)
+        } else {
+            if (!isForeground) return
+            userPaused = false
+            startListening()
+        }
+    }
+
+    private fun startListening() {
+        if (!isForeground) return
+        if (_uiState.value.permission != MicrophonePermission.GRANTED) return
+        if (_uiState.value.isListening) return
+
+        val focusGranted = audioFocusController.requestFocus(::handleAudioFocusChange)
+        if (!focusGranted) {
+            _uiState.update {
+                it.copy(
+                    isListening = false,
+                    isPaused = true,
+                    tuning = null,
+                    errorMessage = "Audio focus is unavailable. Stop other audio and try again."
+                )
+            }
+            return
+        }
+
+        val started = runCatching { pitchSource.start() }
+            .onFailure { throwable -> handleAudioError(throwable) }
+            .isSuccess
+        if (!started) return
+
+        _uiState.update {
+            it.copy(
+                isListening = true,
+                isPaused = false,
+                tuning = null,
+                errorMessage = null
+            )
+        }
+    }
+
+    private fun stopListening(abandonFocus: Boolean, paused: Boolean) {
+        runCatching { pitchSource.stop() }
+        lastReading = null
+        if (abandonFocus) {
+            audioFocusController.abandonFocus()
+        }
+        _uiState.update {
+            it.copy(
+                isListening = false,
+                isPaused = paused,
+                tuning = null
+            )
+        }
+    }
+
+    private fun handleAudioFocusChange(change: AudioFocusChange) {
+        when (change) {
+            AudioFocusChange.GAIN -> {
+                if (isForeground && !userPaused && _uiState.value.permission == MicrophonePermission.GRANTED) {
+                    startListening()
+                }
+            }
+
+            AudioFocusChange.LOSS -> {
+                userPaused = true
+                stopListening(abandonFocus = true, paused = true)
+            }
+
+            AudioFocusChange.LOSS_TRANSIENT,
+            AudioFocusChange.LOSS_TRANSIENT_CAN_DUCK ->
+                stopListening(abandonFocus = false, paused = true)
+        }
+    }
+
+    private fun applyReference(referenceA4Hz: Double, persist: Boolean) {
+        val target = runCatching { TuningTarget(referenceA4Hz) }.getOrNull() ?: return
+        tuningTarget = target
+        val tuning = lastReading?.let { reading -> evaluate(reading) }
+
+        _uiState.update {
+            it.copy(
+                referenceA4Hz = target.referenceA4Hz,
+                tuning = tuning
+            )
+        }
+
+        if (persist) {
+            viewModelScope.launch {
+                runCatching { settingsRepository.setReferenceA4Hz(target.referenceA4Hz) }
+            }
+        }
+    }
+
+    private fun evaluate(reading: PitchReading) = runCatching {
+        tuningEvaluator.evaluate(reading, tuningTarget)
+    }.getOrNull()
+
+    private fun updatePermission(granted: Boolean) {
+        _uiState.update {
+            it.copy(
+                permission = if (granted) {
+                    MicrophonePermission.GRANTED
+                } else {
+                    MicrophonePermission.DENIED
+                }
+            )
+        }
+    }
+
+    private fun handleAudioError(throwable: Throwable) {
+        runCatching { pitchSource.stop() }
+        audioFocusController.abandonFocus()
+        lastReading = null
+
+        _uiState.update {
+            it.copy(
+                permission = if (throwable is SecurityException) {
+                    MicrophonePermission.DENIED
+                } else {
+                    it.permission
+                },
+                isListening = false,
+                isPaused = true,
+                tuning = null,
+                errorMessage = throwable.message
+                    ?.takeIf { message -> message.isNotBlank() }
+                    ?: "Microphone input failed."
+            )
+        }
+    }
+
+    companion object {
+        fun factory(
+            pitchSource: PitchSource,
+            audioFocusController: AudioFocusController,
+            settingsRepository: SettingsRepository,
+            tuningEvaluator: TuningEvaluator = TuningEvaluator()
+        ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                require(modelClass.isAssignableFrom(TunerViewModel::class.java)) {
+                    "Unsupported ViewModel class: ${modelClass.name}"
+                }
+                return TunerViewModel(
+                    pitchSource = pitchSource,
+                    audioFocusController = audioFocusController,
+                    settingsRepository = settingsRepository,
+                    tuningEvaluator = tuningEvaluator
+                ) as T
+            }
+        }
+    }
+}

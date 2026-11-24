@@ -1,47 +1,86 @@
 package com.example.vibetuner
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.vibetuner.ui.theme.VibeTunerTheme
+import com.example.vibetuner.ui.tuner.TunerScreen
+import com.example.vibetuner.ui.tuner.TunerViewModel
 
 class MainActivity : ComponentActivity() {
+
+    private val viewModel: TunerViewModel by lazy {
+        val container = (application as VibeTunerApplication).container
+        ViewModelProvider(
+            this,
+            TunerViewModel.factory(
+                pitchSource = container.pitchSource,
+                audioFocusController = container.audioFocusController,
+                settingsRepository = container.settingsRepository,
+                tuningEvaluator = container.tuningEvaluator
+            )
+        )[TunerViewModel::class.java]
+    }
+
+    private val microphonePermissionLauncher: ActivityResultLauncher<String> =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            viewModel.onPermissionChanged(granted)
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             VibeTunerTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                TunerScreen(
+                    state = uiState,
+                    onEvent = viewModel::onEvent,
+                    onRequestMicrophonePermission = ::requestMicrophonePermission,
+                    onOpenAppSettings = ::openAppSettings
+                )
             }
         }
     }
-}
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    VibeTunerTheme {
-        Greeting("Android")
+    override fun onStart() {
+        super.onStart()
+        viewModel.onHostStarted(hasMicrophonePermission())
     }
+
+    override fun onStop() {
+        viewModel.onHostStopped()
+        super.onStop()
+    }
+
+    private fun requestMicrophonePermission() {
+        microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+    }
+
+    private fun openAppSettings() {
+        startActivity(
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", packageName, null)
+            )
+        )
+    }
+
+    private fun hasMicrophonePermission(): Boolean =
+        ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
 }
