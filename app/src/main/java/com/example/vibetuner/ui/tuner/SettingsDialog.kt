@@ -11,6 +11,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -31,8 +33,10 @@ import kotlin.math.roundToInt
 fun SettingsDialog(
     referenceA4Hz: Double,
     viewMode: TunerViewMode,
+    keepScreenOn: Boolean,
     onReferenceChanged: (Double) -> Unit,
     onViewModeChanged: (TunerViewMode) -> Unit,
+    onKeepScreenOnChanged: (Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
     var sliderValue by remember(referenceA4Hz) {
@@ -66,6 +70,26 @@ fun SettingsDialog(
                         selected = viewMode == TunerViewMode.HISTOGRAM,
                         onClick = { onViewModeChanged(TunerViewMode.HISTOGRAM) },
                         modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_keep_screen_on),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_keep_screen_on_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = keepScreenOn,
+                        onCheckedChange = onKeepScreenOnChanged
                     )
                 }
                 Text(

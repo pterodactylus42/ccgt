@@ -42,6 +42,8 @@
     <string name="settings_display">Display</string>
     <string name="view_needle">Needle</string>
     <string name="view_histogram">Histogram</string>
+    <string name="settings_keep_screen_on">Keep screen on</string>
+    <string name="settings_keep_screen_on_body">Prevents the display from turning off while tuning.</string>
     <string name="settings_reference_pitch">Reference pitch</string>
     <string name="settings_reference_pitch_body">Set the frequency of A4. Orchestras commonly use 440 Hz or 442 Hz.</string>
     <string name="reference_a4_value">A4 = %1$d Hz</string>

@@ -3,6 +3,7 @@ package com.example.vibetuner.data.settings
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -45,6 +46,11 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
                 .getOrDefault(TunerViewMode.NEEDLE)
         }
 
+    override val keepScreenOn: Flow<Boolean> = preferences
+        .map { preferences ->
+            preferences[KEEP_SCREEN_ON] ?: false
+        }
+
     override suspend fun setReferenceA4Hz(referenceA4Hz: Double) {
         val validReference = TuningTarget(referenceA4Hz).referenceA4Hz
         dataStore.edit { preferences ->
@@ -58,8 +64,15 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
         }
     }
 
+    override suspend fun setKeepScreenOn(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[KEEP_SCREEN_ON] = enabled
+        }
+    }
+
     private companion object {
         val REFERENCE_A4_HZ = doublePreferencesKey("reference_a4_hz")
         val VIEW_MODE = stringPreferencesKey("tuner_view_mode")
+        val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
     }
 }

@@ -741,7 +741,7 @@ Audio processing is computationally intensive and time-critical. The UI thread m
 A tuner is often used for extended periods (e.g., during practice). High battery consumption would be a deal-breaker.
 
 - **Lifecycle binding:** The audio engine is strictly bound to the app's `Lifecycle` (or the UI component). As soon as the app goes to background (`onStop`), the microphone is released immediately at hardware level (`AudioRecord.release()`).
-- **No wake locks:** In version 1 the app does not force the screen to stay on (no WakeLock). The display may turn off as the system dictates.
+- **Optional keep-screen-on:** By default the app does not force the display to stay on. Users can enable "Keep screen on" in the settings, which applies `FLAG_KEEP_SCREEN_ON` while the tuner screen is visible. No `WakeLock` is requested and the flag is cleared when the setting is disabled or the activity is not in the foreground.
 - **Adaptive frame rate:** When the signal is quiet or no pitch is detected (silence), the UI update rate can be reduced to save CPU cycles.
 
 ### 8.4 Error Handling and UX Feedback

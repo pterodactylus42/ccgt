@@ -313,6 +313,30 @@ class TunerViewModelTest {
             assertEquals(TunerViewMode.HISTOGRAM, viewModel.uiState.value.viewMode)
         }
 
+    @Test
+    fun `keep screen on change updates state and persists`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            viewModel.onEvent(TunerUiEvent.KeepScreenOnChanged(true))
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.keepScreenOn)
+            assertEquals(listOf(true), settingsRepository.savedKeepScreenOn)
+        }
+
+    @Test
+    fun `stored keep screen on is loaded on initialization`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            settingsRepository.setInitialKeepScreenOn(true)
+
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            assertTrue(viewModel.uiState.value.keepScreenOn)
+        }
+
     private fun TestScope.createViewModel(): TunerViewModel {
         val viewModel = TunerViewModel(
             pitchSource = pitchSource,
@@ -385,11 +409,14 @@ private class FakeSettingsRepository(
 
     private val referenceFlow = MutableStateFlow(initialReferenceA4Hz)
     private val viewModeFlow = MutableStateFlow(TunerViewMode.NEEDLE)
+    private val keepScreenOnFlow = MutableStateFlow(false)
 
     override val referenceA4Hz: Flow<Double> = referenceFlow.asStateFlow()
     override val viewMode: Flow<TunerViewMode> = viewModeFlow.asStateFlow()
+    override val keepScreenOn: Flow<Boolean> = keepScreenOnFlow.asStateFlow()
     val savedValues = mutableListOf<Double>()
     val savedViewModes = mutableListOf<TunerViewMode>()
+    val savedKeepScreenOn = mutableListOf<Boolean>()
 
     override suspend fun setReferenceA4Hz(referenceA4Hz: Double) {
         savedValues += referenceA4Hz
@@ -401,11 +428,20 @@ private class FakeSettingsRepository(
         viewModeFlow.value = viewMode
     }
 
+    override suspend fun setKeepScreenOn(enabled: Boolean) {
+        savedKeepScreenOn += enabled
+        keepScreenOnFlow.value = enabled
+    }
+
     fun setInitialReference(referenceA4Hz: Double) {
         referenceFlow.value = referenceA4Hz
     }
 
     fun setInitialViewMode(viewMode: TunerViewMode) {
         viewModeFlow.value = viewMode
+    }
+
+    fun setInitialKeepScreenOn(enabled: Boolean) {
+        keepScreenOnFlow.value = enabled
     }
 }

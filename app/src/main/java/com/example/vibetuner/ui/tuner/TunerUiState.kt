@@ -17,6 +17,7 @@ data class TunerUiState(
     val detectedFrequencyHz: Double? = null,
     val pitchHistory: List<PitchSample> = emptyList(),
     val viewMode: TunerViewMode = TunerViewMode.NEEDLE,
+    val keepScreenOn: Boolean = false,
     val isListening: Boolean = false,
     val isPaused: Boolean = false,
     val isSettingsOpen: Boolean = false,

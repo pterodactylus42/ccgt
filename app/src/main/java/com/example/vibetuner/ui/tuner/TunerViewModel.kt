@@ -51,6 +51,14 @@ class TunerViewModel(
         }
 
         viewModelScope.launch {
+            settingsRepository.keepScreenOn
+                .catch { emit(false) }
+                .collect { enabled ->
+                    applyKeepScreenOn(enabled, persist = false)
+                }
+        }
+
+        viewModelScope.launch {
             pitchSource.readings
                 .catch { throwable -> handleAudioError(throwable) }
                 .collect { reading ->
@@ -93,6 +101,8 @@ class TunerViewModel(
             is TunerUiEvent.ReferenceFrequencyChanged ->
                 applyReference(event.referenceA4Hz, persist = true)
             is TunerUiEvent.ViewModeChanged -> applyViewMode(event.viewMode, persist = true)
+            is TunerUiEvent.KeepScreenOnChanged ->
+                applyKeepScreenOn(event.enabled, persist = true)
         }
     }
 
@@ -260,6 +270,18 @@ class TunerViewModel(
         if (persist) {
             viewModelScope.launch {
                 runCatching { settingsRepository.setViewMode(viewMode) }
+            }
+        }
+    }
+
+    private fun applyKeepScreenOn(enabled: Boolean, persist: Boolean) {
+        _uiState.update { state ->
+            state.copy(keepScreenOn = enabled)
+        }
+
+        if (persist) {
+            viewModelScope.launch {
+                runCatching { settingsRepository.setKeepScreenOn(enabled) }
             }
         }
     }

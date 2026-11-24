@@ -12,4 +12,6 @@ sealed interface TunerUiEvent {
     data class ReferenceFrequencyChanged(val referenceA4Hz: Double) : TunerUiEvent
 
     data class ViewModeChanged(val viewMode: TunerViewMode) : TunerUiEvent
+
+    data class KeepScreenOnChanged(val enabled: Boolean) : TunerUiEvent
 }

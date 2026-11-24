@@ -90,11 +90,15 @@ fun TunerScreen(
         SettingsDialog(
             referenceA4Hz = state.referenceA4Hz,
             viewMode = state.viewMode,
+            keepScreenOn = state.keepScreenOn,
             onReferenceChanged = { referenceA4Hz ->
                 onEvent(TunerUiEvent.ReferenceFrequencyChanged(referenceA4Hz))
             },
             onViewModeChanged = { viewMode ->
                 onEvent(TunerUiEvent.ViewModeChanged(viewMode))
+            },
+            onKeepScreenOnChanged = { enabled ->
+                onEvent(TunerUiEvent.KeepScreenOnChanged(enabled))
             },
             onDismiss = { onEvent(TunerUiEvent.DismissSettings) }
         )
