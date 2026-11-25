@@ -2,6 +2,9 @@ package com.example.vibetuner.audio.spectral
 
 import com.example.vibetuner.domain.tuning.CentCalculator
 import kotlin.math.abs
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 class InMemorySpectralProfileStore(
     override val goodSampleMinConfidence: Float = DEFAULT_GOOD_SAMPLE_MIN_CONFIDENCE,
@@ -20,9 +23,13 @@ class InMemorySpectralProfileStore(
     }
 
     private val lock = Any()
-    private val profiles = LinkedHashMap<Long, SpectralProfile>()
+    private val profilesById = LinkedHashMap<Long, SpectralProfile>()
+    private val mutableCollectedProfiles = MutableStateFlow<List<SpectralProfile>>(emptyList())
     private var nextProfileId = 0L
     private var cachedTransform: SpectralTransform? = null
+
+    override val collectedProfiles: StateFlow<List<SpectralProfile>> =
+        mutableCollectedProfiles.asStateFlow()
 
     override fun record(
         samples: FloatArray,
@@ -53,7 +60,7 @@ class InMemorySpectralProfileStore(
                 profile = merge(nearest.value, magnitudes, frequencyHz)
             } else {
                 if (canMerge) {
-                    profiles.remove(nearest.key)
+                    profilesById.remove(nearest.key)
                 }
                 key = nextProfileId++
                 profile = SpectralProfile(
@@ -64,8 +71,9 @@ class InMemorySpectralProfileStore(
                     sampleCount = 1
                 )
             }
-            profiles[key] = profile
+            profilesById[key] = profile
             evictOldestProfiles()
+            publishCollectedProfiles()
         }
     }
 
@@ -90,7 +98,7 @@ class InMemorySpectralProfileStore(
     private fun nearestProfile(frequencyHz: Double): Map.Entry<Long, SpectralProfile>? {
         var nearest: Map.Entry<Long, SpectralProfile>? = null
         var nearestDistance = Double.MAX_VALUE
-        for (entry in profiles.entries) {
+        for (entry in profilesById.entries) {
             val distance = distanceCents(entry.value.frequencyHz, frequencyHz)
             if (distance < nearestDistance) {
                 nearest = entry
@@ -122,11 +130,15 @@ class InMemorySpectralProfileStore(
     }
 
     private fun evictOldestProfiles() {
-        val iterator = profiles.keys.iterator()
-        while (profiles.size > maxProfiles && iterator.hasNext()) {
+        val iterator = profilesById.keys.iterator()
+        while (profilesById.size > maxProfiles && iterator.hasNext()) {
             iterator.next()
             iterator.remove()
         }
+    }
+
+    private fun publishCollectedProfiles() {
+        mutableCollectedProfiles.value = profilesById.values.sortedBy { it.frequencyHz }
     }
 
     private fun normalize(magnitudes: FloatArray): Boolean {

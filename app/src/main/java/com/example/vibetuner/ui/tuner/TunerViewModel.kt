@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.vibetuner.audio.AudioFocusChange
 import com.example.vibetuner.audio.AudioFocusController
 import com.example.vibetuner.audio.PitchSource
+import com.example.vibetuner.audio.spectral.SpectralProfile
+import com.example.vibetuner.audio.spectral.SpectralProfiler
 import com.example.vibetuner.data.settings.SettingsRepository
 import com.example.vibetuner.data.settings.TunerViewMode
 import com.example.vibetuner.domain.model.PitchReading
@@ -17,11 +19,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 class TunerViewModel(
     private val pitchSource: PitchSource,
     private val audioFocusController: AudioFocusController,
     private val settingsRepository: SettingsRepository,
+    private val spectralProfiler: SpectralProfiler,
     private val tuningEvaluator: TuningEvaluator = TuningEvaluator()
 ) : ViewModel() {
 
@@ -56,6 +60,12 @@ class TunerViewModel(
                 .collect { enabled ->
                     applyKeepScreenOn(enabled, persist = false)
                 }
+        }
+
+        viewModelScope.launch {
+            spectralProfiler.collectedProfiles.collect { profiles ->
+                applySpectralProfiles(profiles)
+            }
         }
 
         viewModelScope.launch {
@@ -101,6 +111,8 @@ class TunerViewModel(
             is TunerUiEvent.ReferenceFrequencyChanged ->
                 applyReference(event.referenceA4Hz, persist = true)
             is TunerUiEvent.ViewModeChanged -> applyViewMode(event.viewMode, persist = true)
+            is TunerUiEvent.SpectrumFrequencySelected ->
+                selectSpectrumFrequency(event.frequencyHz)
             is TunerUiEvent.KeepScreenOnChanged ->
                 applyKeepScreenOn(event.enabled, persist = true)
         }
@@ -274,6 +286,44 @@ class TunerViewModel(
         }
     }
 
+    private fun applySpectralProfiles(profiles: List<SpectralProfile>) {
+        val sortedProfiles = profiles.sortedBy { it.frequencyHz }
+        _uiState.update { state ->
+            state.copy(
+                spectralProfiles = sortedProfiles,
+                selectedSpectrumFrequencyHz = nearestProfileFrequency(
+                    sortedProfiles,
+                    state.selectedSpectrumFrequencyHz
+                )
+            )
+        }
+    }
+
+    private fun selectSpectrumFrequency(frequencyHz: Double) {
+        if (!frequencyHz.isFinite() || frequencyHz <= 0.0) return
+        _uiState.update { state ->
+            state.copy(
+                selectedSpectrumFrequencyHz = nearestProfileFrequency(
+                    state.spectralProfiles,
+                    frequencyHz
+                )
+            )
+        }
+    }
+
+    private fun nearestProfileFrequency(
+        profiles: List<SpectralProfile>,
+        frequencyHz: Double?
+    ): Double? {
+        if (profiles.isEmpty()) return null
+        if (frequencyHz == null || !frequencyHz.isFinite()) {
+            return profiles.first().frequencyHz
+        }
+        return profiles.minByOrNull { profile ->
+            abs(profile.frequencyHz - frequencyHz)
+        }?.frequencyHz
+    }
+
     private fun applyKeepScreenOn(enabled: Boolean, persist: Boolean) {
         _uiState.update { state ->
             state.copy(keepScreenOn = enabled)
@@ -333,6 +383,7 @@ class TunerViewModel(
             pitchSource: PitchSource,
             audioFocusController: AudioFocusController,
             settingsRepository: SettingsRepository,
+            spectralProfiler: SpectralProfiler,
             tuningEvaluator: TuningEvaluator = TuningEvaluator()
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -344,6 +395,7 @@ class TunerViewModel(
                     pitchSource = pitchSource,
                     audioFocusController = audioFocusController,
                     settingsRepository = settingsRepository,
+                    spectralProfiler = spectralProfiler,
                     tuningEvaluator = tuningEvaluator
                 ) as T
             }

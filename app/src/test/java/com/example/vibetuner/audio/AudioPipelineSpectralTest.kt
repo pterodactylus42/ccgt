@@ -5,6 +5,9 @@ import com.example.vibetuner.audio.spectral.SpectralFilter
 import com.example.vibetuner.audio.spectral.SpectralProfile
 import com.example.vibetuner.audio.spectral.SpectralProfiler
 import com.example.vibetuner.domain.model.PitchReading
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -203,6 +206,10 @@ class AudioPipelineSpectralTest {
     ) : SpectralProfiler {
 
         val recorded = mutableListOf<RecordedSample>()
+
+        private val profilesFlow = MutableStateFlow<List<SpectralProfile>>(emptyList())
+        override val collectedProfiles: StateFlow<List<SpectralProfile>> =
+            profilesFlow.asStateFlow()
 
         override fun record(
             samples: FloatArray,

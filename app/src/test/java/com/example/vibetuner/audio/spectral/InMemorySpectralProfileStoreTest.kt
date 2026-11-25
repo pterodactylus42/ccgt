@@ -96,6 +96,33 @@ class InMemorySpectralProfileStoreTest {
     }
 
     @Test
+    fun publishesCollectedProfilesSortedByFrequency() {
+        val store = InMemorySpectralProfileStore()
+
+        store.record(TestSignals.sine(440.0, frameSize, sampleRateHz), sampleRateHz, 440.0, 1f)
+        store.record(TestSignals.sine(220.0, frameSize, sampleRateHz), sampleRateHz, 220.0, 1f)
+
+        assertEquals(
+            listOf(220.0, 440.0),
+            store.collectedProfiles.value.map { it.frequencyHz }
+        )
+    }
+
+    @Test
+    fun publishingReflectsMergedAndEvictedProfiles() {
+        val store = InMemorySpectralProfileStore(maxProfiles = 2)
+
+        store.record(TestSignals.sine(220.0, frameSize, sampleRateHz), sampleRateHz, 220.0, 1f)
+        store.record(TestSignals.sine(440.0, frameSize, sampleRateHz), sampleRateHz, 440.0, 1f)
+        store.record(TestSignals.sine(442.0, frameSize, sampleRateHz), sampleRateHz, 442.0, 1f)
+        store.record(TestSignals.sine(330.0, frameSize, sampleRateHz), sampleRateHz, 330.0, 1f)
+
+        val profiles = store.collectedProfiles.value
+        assertEquals(listOf(330.0, 441.0), profiles.map { it.frequencyHz })
+        assertEquals(2, profiles.last().sampleCount)
+    }
+
+    @Test
     fun rejectsInvalidConfiguration() {
         assertThrows(IllegalArgumentException::class.java) {
             InMemorySpectralProfileStore(goodSampleMinConfidence = 1.1f)

@@ -134,6 +134,15 @@ private fun TuningContent(
                 isListening = state.isListening,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            TunerViewMode.SPECTRUM -> SpectralViewer(
+                profiles = state.spectralProfiles,
+                selectedFrequencyHz = state.selectedSpectrumFrequencyHz,
+                onFrequencySelected = { frequencyHz ->
+                    onEvent(TunerUiEvent.SpectrumFrequencySelected(frequencyHz))
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
         }
         Spacer(Modifier.height(8.dp))
         Text(

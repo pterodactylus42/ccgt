@@ -13,5 +13,7 @@ sealed interface TunerUiEvent {
 
     data class ViewModeChanged(val viewMode: TunerViewMode) : TunerUiEvent
 
+    data class SpectrumFrequencySelected(val frequencyHz: Double) : TunerUiEvent
+
     data class KeepScreenOnChanged(val enabled: Boolean) : TunerUiEvent
 }

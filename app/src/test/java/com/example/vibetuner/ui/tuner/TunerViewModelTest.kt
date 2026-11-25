@@ -3,6 +3,8 @@ package com.example.vibetuner.ui.tuner
 import com.example.vibetuner.audio.AudioFocusChange
 import com.example.vibetuner.audio.AudioFocusController
 import com.example.vibetuner.audio.PitchSource
+import com.example.vibetuner.audio.spectral.SpectralProfile
+import com.example.vibetuner.audio.spectral.SpectralProfiler
 import com.example.vibetuner.data.settings.SettingsRepository
 import com.example.vibetuner.data.settings.TunerViewMode
 import com.example.vibetuner.domain.model.Note
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -34,6 +37,7 @@ class TunerViewModelTest {
     private val pitchSource = FakePitchSource()
     private val focusController = FakeAudioFocusController()
     private val settingsRepository = FakeSettingsRepository()
+    private val spectralProfiler = FakeSpectralProfiler()
 
     @Test
     fun `granted permission starts listening`() = runTest(mainDispatcherRule.dispatcher) {
@@ -314,6 +318,63 @@ class TunerViewModelTest {
         }
 
     @Test
+    fun `collected spectra are sorted and default to the lowest frequency`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+
+            spectralProfiler.emitProfiles(
+                listOf(spectrumProfile(440.0), spectrumProfile(220.0))
+            )
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertEquals(listOf(220.0, 440.0), state.spectralProfiles.map { it.frequencyHz })
+            assertEquals(220.0, requireNotNull(state.selectedSpectrumFrequencyHz), 0.0)
+        }
+
+    @Test
+    fun `spectrum selection uses the nearest recorded frequency`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            spectralProfiler.emitProfiles(
+                listOf(spectrumProfile(220.0), spectrumProfile(440.0))
+            )
+            advanceUntilIdle()
+
+            viewModel.onEvent(TunerUiEvent.SpectrumFrequencySelected(430.0))
+            advanceUntilIdle()
+
+            assertEquals(
+                440.0,
+                requireNotNull(viewModel.uiState.value.selectedSpectrumFrequencyHz),
+                0.0
+            )
+        }
+
+    @Test
+    fun `spectrum selection follows merged profiles`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            spectralProfiler.emitProfiles(
+                listOf(spectrumProfile(220.0), spectrumProfile(440.0))
+            )
+            advanceUntilIdle()
+            viewModel.onEvent(TunerUiEvent.SpectrumFrequencySelected(440.0))
+            advanceUntilIdle()
+
+            spectralProfiler.emitProfiles(
+                listOf(spectrumProfile(220.0), spectrumProfile(441.0))
+            )
+            advanceUntilIdle()
+
+            assertEquals(
+                441.0,
+                requireNotNull(viewModel.uiState.value.selectedSpectrumFrequencyHz),
+                0.0
+            )
+        }
+
+    @Test
     fun `keep screen on change updates state and persists`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModel()
@@ -337,11 +398,23 @@ class TunerViewModelTest {
             assertTrue(viewModel.uiState.value.keepScreenOn)
         }
 
+    private fun spectrumProfile(
+        frequencyHz: Double,
+        sampleCount: Int = 1
+    ): SpectralProfile = SpectralProfile(
+        frequencyHz = frequencyHz,
+        sampleRateHz = 44_100,
+        fftSize = 8,
+        magnitudes = FloatArray(5) { 1f },
+        sampleCount = sampleCount
+    )
+
     private fun TestScope.createViewModel(): TunerViewModel {
         val viewModel = TunerViewModel(
             pitchSource = pitchSource,
             audioFocusController = focusController,
             settingsRepository = settingsRepository,
+            spectralProfiler = spectralProfiler,
             tuningEvaluator = TuningEvaluator()
         )
         advanceUntilIdle()
@@ -400,6 +473,29 @@ private class FakeAudioFocusController : AudioFocusController {
 
     fun deliver(change: AudioFocusChange) {
         onChange?.invoke(change)
+    }
+}
+
+private class FakeSpectralProfiler : SpectralProfiler {
+
+    override val goodSampleMinConfidence = 0.9f
+
+    private val profilesFlow = MutableStateFlow<List<SpectralProfile>>(emptyList())
+
+    override val collectedProfiles: StateFlow<List<SpectralProfile>> =
+        profilesFlow.asStateFlow()
+
+    override fun record(
+        samples: FloatArray,
+        sampleRateHz: Int,
+        frequencyHz: Double,
+        confidence: Float
+    ) = Unit
+
+    override fun findProfile(frequencyHz: Double): SpectralProfile? = null
+
+    fun emitProfiles(profiles: List<SpectralProfile>) {
+        profilesFlow.value = profiles
     }
 }
 

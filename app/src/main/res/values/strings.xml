@@ -38,10 +38,23 @@
     <string name="pitch_histogram_empty_description">Pitch histogram, no readings yet</string>
     <string name="pitch_histogram_empty">Waiting for a note</string>
 
+    <string name="spectrum_empty">No spectra collected yet</string>
+    <string name="spectrum_empty_hint">Play notes while listening to collect their spectra.</string>
+    <string name="spectrum_axis_low">0 Hz</string>
+    <plurals name="spectrum_sample_count">
+        <item quantity="one">%1$d sample</item>
+        <item quantity="other">%1$d samples</item>
+    </plurals>
+    <plurals name="spectrum_description">
+        <item quantity="one">Spectrum at %1$s Hz with %2$d sample</item>
+        <item quantity="other">Spectrum at %1$s Hz with %2$d samples</item>
+    </plurals>
+
     <string name="settings_title">Settings</string>
     <string name="settings_display">Display</string>
     <string name="view_needle">Needle</string>
     <string name="view_histogram">Histogram</string>
+    <string name="view_spectrum">Spectra</string>
     <string name="settings_keep_screen_on">Keep screen on</string>
     <string name="settings_keep_screen_on_body">Prevents the display from turning off while tuning.</string>
     <string name="settings_reference_pitch">Reference pitch</string>

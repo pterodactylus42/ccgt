@@ -31,6 +31,7 @@ class MainActivity : ComponentActivity() {
                 pitchSource = container.pitchSource,
                 audioFocusController = container.audioFocusController,
                 settingsRepository = container.settingsRepository,
+                spectralProfiler = container.spectralProfiler,
                 tuningEvaluator = container.tuningEvaluator
             )
         )[TunerViewModel::class.java]

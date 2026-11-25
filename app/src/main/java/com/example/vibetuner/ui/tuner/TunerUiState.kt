@@ -1,5 +1,6 @@
 package com.example.vibetuner.ui.tuner
 
+import com.example.vibetuner.audio.spectral.SpectralProfile
 import com.example.vibetuner.data.settings.TunerViewMode
 import com.example.vibetuner.domain.model.TuningState
 import com.example.vibetuner.domain.model.TuningTarget
@@ -16,6 +17,8 @@ data class TunerUiState(
     val tuning: TuningState? = null,
     val detectedFrequencyHz: Double? = null,
     val pitchHistory: List<PitchSample> = emptyList(),
+    val spectralProfiles: List<SpectralProfile> = emptyList(),
+    val selectedSpectrumFrequencyHz: Double? = null,
     val viewMode: TunerViewMode = TunerViewMode.NEEDLE,
     val keepScreenOn: Boolean = false,
     val isListening: Boolean = false,

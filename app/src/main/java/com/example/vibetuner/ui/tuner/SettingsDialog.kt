@@ -72,6 +72,12 @@ fun SettingsDialog(
                         modifier = Modifier.weight(1f)
                     )
                 }
+                ChoiceButton(
+                    label = stringResource(R.string.view_spectrum),
+                    selected = viewMode == TunerViewMode.SPECTRUM,
+                    onClick = { onViewModeChanged(TunerViewMode.SPECTRUM) },
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically

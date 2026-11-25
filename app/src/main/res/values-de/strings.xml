@@ -36,10 +36,23 @@
     <string name="pitch_histogram_empty_description">Tonhöhen-Histogramm, noch keine Messwerte</string>
     <string name="pitch_histogram_empty">Warte auf einen Ton</string>
 
+    <string name="spectrum_empty">Noch keine Spektren gesammelt</string>
+    <string name="spectrum_empty_hint">Spiele während des Zuhörens Töne, um ihre Spektren zu sammeln.</string>
+    <string name="spectrum_axis_low">0 Hz</string>
+    <plurals name="spectrum_sample_count">
+        <item quantity="one">%1$d Messung</item>
+        <item quantity="other">%1$d Messungen</item>
+    </plurals>
+    <plurals name="spectrum_description">
+        <item quantity="one">Spektrum bei %1$s Hz mit %2$d Messung</item>
+        <item quantity="other">Spektrum bei %1$s Hz mit %2$d Messungen</item>
+    </plurals>
+
     <string name="settings_title">Einstellungen</string>
     <string name="settings_display">Anzeige</string>
     <string name="view_needle">Zeiger</string>
     <string name="view_histogram">Histogramm</string>
+    <string name="view_spectrum">Spektren</string>
     <string name="settings_keep_screen_on">Bildschirm eingeschaltet lassen</string>
     <string name="settings_keep_screen_on_body">Verhindert, dass das Display während des Stimmens ausgeschaltet wird.</string>
     <string name="settings_reference_pitch">Referenztonhöhe</string>
