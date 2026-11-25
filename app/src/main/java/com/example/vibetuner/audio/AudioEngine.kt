@@ -1,5 +1,7 @@
 package com.example.vibetuner.audio
 
+import com.example.vibetuner.audio.spectral.InMemorySpectralProfileStore
+import com.example.vibetuner.audio.spectral.SpectralProfiler
 import com.example.vibetuner.domain.model.PitchReading
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
@@ -8,7 +10,10 @@ import kotlinx.coroutines.flow.asSharedFlow
 
 class AudioEngine(
     private val audioSourceFactory: () -> AudioSource,
-    private val pipelineFactory: (Int) -> AudioPipeline = { sampleRateHz -> AudioPipeline(sampleRateHz) }
+    private val spectralProfiler: SpectralProfiler = InMemorySpectralProfileStore(),
+    private val pipelineFactory: (Int) -> AudioPipeline = { sampleRateHz ->
+        AudioPipeline(sampleRateHz, spectralProfiler = spectralProfiler)
+    }
 ) : PitchSource {
 
     private val readingsFlow = MutableSharedFlow<PitchReading?>(

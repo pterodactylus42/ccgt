@@ -8,6 +8,8 @@ import com.example.vibetuner.audio.AudioEngine
 import com.example.vibetuner.audio.AudioFocusController
 import com.example.vibetuner.audio.AudioRecordSource
 import com.example.vibetuner.audio.PitchSource
+import com.example.vibetuner.audio.spectral.InMemorySpectralProfileStore
+import com.example.vibetuner.audio.spectral.SpectralProfiler
 import com.example.vibetuner.data.settings.DataStoreSettingsRepository
 import com.example.vibetuner.data.settings.SettingsRepository
 import com.example.vibetuner.domain.tuning.TuningEvaluator
@@ -15,6 +17,10 @@ import com.example.vibetuner.domain.tuning.TuningEvaluator
 class TunerAppContainer(context: Context) {
 
     private val appContext = context.applicationContext
+
+    val spectralProfiler: SpectralProfiler by lazy {
+        InMemorySpectralProfileStore()
+    }
 
     val pitchSource: PitchSource by lazy {
         val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
@@ -26,7 +32,10 @@ class TunerAppContainer(context: Context) {
                 ?.getProperty(AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER)
                 ?.toIntOrNull()
         )
-        AudioEngine(audioSourceFactory = { AudioRecordSource(profile = captureProfile) })
+        AudioEngine(
+            audioSourceFactory = { AudioRecordSource(profile = captureProfile) },
+            spectralProfiler = spectralProfiler
+        )
     }
 
     val audioFocusController: AudioFocusController by lazy {

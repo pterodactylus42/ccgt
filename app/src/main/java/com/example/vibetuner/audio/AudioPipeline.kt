@@ -1,5 +1,9 @@
 package com.example.vibetuner.audio
 
+import com.example.vibetuner.audio.spectral.InMemorySpectralProfileStore
+import com.example.vibetuner.audio.spectral.SpectralFilter
+import com.example.vibetuner.audio.spectral.SpectralNegativeFilter
+import com.example.vibetuner.audio.spectral.SpectralProfiler
 import com.example.vibetuner.domain.model.PitchReading
 
 class AudioPipeline(
@@ -9,7 +13,9 @@ class AudioPipeline(
     private val preprocessor: SignalPreprocessor = SignalPreprocessor(sampleRateHz),
     private val detector: PitchDetector = YinPitchDetector(),
     private val smoother: PitchSmoother = PitchSmoother(),
-    private val minConfidence: Float = DEFAULT_MIN_CONFIDENCE
+    private val minConfidence: Float = DEFAULT_MIN_CONFIDENCE,
+    private val spectralProfiler: SpectralProfiler = InMemorySpectralProfileStore(),
+    private val spectralFilter: SpectralFilter = SpectralNegativeFilter()
 ) {
 
     init {
@@ -69,7 +75,35 @@ class AudioPipeline(
         }
 
         consecutiveSilenceFrames = 0
-        return smoother.smooth(reading)
+        if (reading.confidence >= spectralProfiler.goodSampleMinConfidence) {
+            spectralProfiler.record(
+                samples = analysisBuffer,
+                sampleRateHz = sampleRateHz,
+                frequencyHz = reading.frequencyHz,
+                confidence = reading.confidence
+            )
+            return smoother.smooth(reading)
+        }
+
+        val profile = spectralProfiler.findProfile(reading.frequencyHz)
+        val filteredReading = profile?.let { knownProfile ->
+            spectralFilter.filter(
+                samples = analysisBuffer,
+                sampleRateHz = sampleRateHz,
+                profile = knownProfile,
+                currentFrequencyHz = reading.frequencyHz
+            )?.let { filteredSamples ->
+                detector.detect(filteredSamples, sampleRateHz)
+            }
+        }
+        val selectedReading = if (
+            filteredReading != null && filteredReading.confidence > reading.confidence
+        ) {
+            filteredReading
+        } else {
+            reading
+        }
+        return smoother.smooth(selectedReading)
     }
 
     private fun shiftFrame() {
