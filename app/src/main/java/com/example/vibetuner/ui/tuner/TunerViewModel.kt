@@ -119,6 +119,9 @@ class TunerViewModel(
             TunerUiEvent.ToggleSpectrumScale -> _uiState.update { state ->
                 state.copy(isSpectrumLogScale = !state.isSpectrumLogScale)
             }
+            TunerUiEvent.ToggleHistogramScrollSpeed -> _uiState.update { state ->
+                state.copy(isHistogramSlowScroll = !state.isHistogramSlowScroll)
+            }
         }
     }
 

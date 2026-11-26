@@ -147,6 +147,10 @@ private fun TuningContent(
             TunerViewMode.HISTOGRAM -> PitchHistogram(
                 samples = state.pitchHistory,
                 isListening = state.isListening,
+                isSlowScroll = state.isHistogramSlowScroll,
+                onToggleScrollSpeed = {
+                    onEvent(TunerUiEvent.ToggleHistogramScrollSpeed)
+                },
                 modifier = Modifier.fillMaxWidth()
             )
 

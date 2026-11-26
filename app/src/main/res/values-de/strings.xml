@@ -32,9 +32,15 @@
     <string name="tuning_meter_description">Stimmgerät, %1$s, %2$s, %3$s</string>
     <string name="tuning_meter_no_pitch">Stimmgerät, keine Tonhöhe erkannt</string>
 
-    <string name="pitch_histogram_description">Tonhöhen-Histogramm, %1$d Messwerte</string>
-    <string name="pitch_histogram_empty_description">Tonhöhen-Histogramm, noch keine Messwerte</string>
+    <string name="pitch_histogram_description">Tonhöhen-Histogramm, %1$d Messwerte, Scrollen: %2$s</string>
+    <string name="pitch_histogram_empty_description">Tonhöhen-Histogramm, noch keine Messwerte, Scrollen: %1$s</string>
     <string name="pitch_histogram_empty">Warte auf einen Ton</string>
+    <string name="histogram_speed_normal">1×</string>
+    <string name="histogram_speed_slow">0,5×</string>
+    <string name="histogram_speed_normal_description">normal</string>
+    <string name="histogram_speed_slow_description">langsam</string>
+    <string name="histogram_switch_to_slow_speed">Langsameres Scrollen verwenden</string>
+    <string name="histogram_switch_to_normal_speed">Normales Scrollen verwenden</string>
 
     <string name="spectrum_empty">Noch keine Spektren gesammelt</string>
     <string name="spectrum_empty_hint">Spiele während des Zuhörens Töne, um ihre Spektren zu sammeln.</string>

@@ -1,6 +1,9 @@
 package com.example.vibetuner.ui.tuner
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +29,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -38,6 +43,8 @@ import kotlin.math.abs
 fun PitchHistogram(
     samples: List<PitchSample>,
     isListening: Boolean,
+    isSlowScroll: Boolean,
+    onToggleScrollSpeed: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
@@ -46,10 +53,27 @@ fun PitchHistogram(
     val gridColor = MaterialTheme.colorScheme.onSurfaceVariant
     val errorColor = MaterialTheme.colorScheme.error
     val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val speedLabel = stringResource(
+        if (isSlowScroll) R.string.histogram_speed_slow else R.string.histogram_speed_normal
+    )
+    val speedDescription = stringResource(
+        if (isSlowScroll) {
+            R.string.histogram_speed_slow_description
+        } else {
+            R.string.histogram_speed_normal_description
+        }
+    )
+    val toggleSpeedLabel = stringResource(
+        if (isSlowScroll) {
+            R.string.histogram_switch_to_normal_speed
+        } else {
+            R.string.histogram_switch_to_slow_speed
+        }
+    )
     val accessibilityDescription = if (samples.isEmpty()) {
-        stringResource(R.string.pitch_histogram_empty_description)
+        stringResource(R.string.pitch_histogram_empty_description, speedDescription)
     } else {
-        stringResource(R.string.pitch_histogram_description, samples.size)
+        stringResource(R.string.pitch_histogram_description, samples.size, speedDescription)
     }
 
     var frameTimeNanos by remember { mutableLongStateOf(System.nanoTime()) }
@@ -64,14 +88,15 @@ fun PitchHistogram(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(HISTOGRAM_HEIGHT),
+                .height(HISTOGRAM_HEIGHT)
+                .semantics { contentDescription = accessibilityDescription }
+                .clickable(
+                    onClickLabel = toggleSpeedLabel,
+                    onClick = onToggleScrollSpeed
+                ),
             contentAlignment = Alignment.Center
         ) {
-            Canvas(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .semantics { contentDescription = accessibilityDescription }
-            ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
                 val plotTop = 6.dp.toPx()
                 val plotBottom = size.height - 6.dp.toPx()
                 val plotLeft = horizontalPadding
@@ -80,7 +105,12 @@ fun PitchHistogram(
                 val barHeight = rowHeight * 0.62f
                 val barWidth = (plotWidth / (CENTS_RANGE / BIN_WIDTH_CENTS))
                     .coerceAtLeast(3.dp.toPx()) * 0.72f
-                val pixelsPerMillisecond = rowHeight / ROW_INTERVAL_MILLIS
+                val rowIntervalMillis = if (isSlowScroll) {
+                    SLOW_ROW_INTERVAL_MILLIS
+                } else {
+                    ROW_INTERVAL_MILLIS
+                }
+                val pixelsPerMillisecond = rowHeight / rowIntervalMillis
 
                 fun xForCents(cents: Float): Float {
                     val clamped = cents.coerceIn(-CENTS_RANGE / 2f, CENTS_RANGE / 2f)
@@ -131,12 +161,34 @@ fun PitchHistogram(
             if (samples.isEmpty()) {
                 Text(
                     text = stringResource(R.string.pitch_histogram_empty),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clearAndSetSemantics { },
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyMedium,
                     color = mutedColor
                 )
             }
+
+            Text(
+                text = speedLabel,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 6.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(50)
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                        shape = RoundedCornerShape(50)
+                    )
+                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                    .clearAndSetSemantics { },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
 
         Row(
@@ -169,5 +221,6 @@ private val ROW_HEIGHT = 9.dp
 private const val CENTS_RANGE = 100f
 private const val BIN_WIDTH_CENTS = 2f
 private const val ROW_INTERVAL_MILLIS = 46f
+private const val SLOW_ROW_INTERVAL_MILLIS = 92f
 private const val NANOS_PER_MILLI = 1_000_000f
 private const val LOW_CONFIDENCE_THRESHOLD = 0.8f

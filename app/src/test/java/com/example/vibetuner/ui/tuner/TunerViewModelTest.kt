@@ -318,6 +318,21 @@ class TunerViewModelTest {
         }
 
     @Test
+    fun `histogram scroll speed toggles between normal and slow`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.isHistogramSlowScroll)
+
+            viewModel.onEvent(TunerUiEvent.ToggleHistogramScrollSpeed)
+            assertTrue(viewModel.uiState.value.isHistogramSlowScroll)
+
+            viewModel.onEvent(TunerUiEvent.ToggleHistogramScrollSpeed)
+            assertFalse(viewModel.uiState.value.isHistogramSlowScroll)
+        }
+
+    @Test
     fun `collected spectra are sorted and default to the lowest frequency`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModel()

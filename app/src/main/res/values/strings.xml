@@ -34,9 +34,15 @@
     <string name="tuning_meter_description">Tuning meter, %1$s, %2$s, %3$s</string>
     <string name="tuning_meter_no_pitch">Tuning meter, no pitch detected</string>
 
-    <string name="pitch_histogram_description">Pitch histogram, %1$d readings</string>
-    <string name="pitch_histogram_empty_description">Pitch histogram, no readings yet</string>
+    <string name="pitch_histogram_description">Pitch histogram, %1$d readings, %2$s scrolling</string>
+    <string name="pitch_histogram_empty_description">Pitch histogram, no readings yet, %1$s scrolling</string>
     <string name="pitch_histogram_empty">Waiting for a note</string>
+    <string name="histogram_speed_normal">1×</string>
+    <string name="histogram_speed_slow">0.5×</string>
+    <string name="histogram_speed_normal_description">normal</string>
+    <string name="histogram_speed_slow_description">slow</string>
+    <string name="histogram_switch_to_slow_speed">Use slower scrolling</string>
+    <string name="histogram_switch_to_normal_speed">Use normal scrolling</string>
 
     <string name="spectrum_empty">No spectra collected yet</string>
     <string name="spectrum_empty_hint">Play notes while listening to collect their spectra.</string>

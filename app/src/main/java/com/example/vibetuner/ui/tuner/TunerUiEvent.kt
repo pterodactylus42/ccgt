@@ -20,4 +20,6 @@ sealed interface TunerUiEvent {
     data object ResetSpectralProfiles : TunerUiEvent
 
     data object ToggleSpectrumScale : TunerUiEvent
+
+    data object ToggleHistogramScrollSpeed : TunerUiEvent
 }
