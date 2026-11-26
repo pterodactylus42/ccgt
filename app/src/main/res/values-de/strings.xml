@@ -66,4 +66,5 @@
     <string name="settings_spectra">Spektren</string>
     <string name="settings_spectra_body">Gesammelte Spektren werden für die Spektrenansicht verwendet. Setze sie zurück, um neu zu beginnen.</string>
     <string name="action_reset_spectra">Gesammelte Spektren zurücksetzen</string>
+    <string name="spectra_reset_confirmation">Gesammelte Spektren zurückgesetzt</string>
 </resources>

@@ -1,5 +1,10 @@
 package com.example.vibetuner.ui.tuner
 
+import android.content.Context
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -43,6 +49,7 @@ fun SettingsDialog(
     var sliderValue by remember(referenceA4Hz) {
         mutableStateOf(referenceA4Hz.toFloat())
     }
+    val performHaptic = rememberSettingsHapticFeedback()
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -96,7 +103,10 @@ fun SettingsDialog(
                     }
                     Switch(
                         checked = keepScreenOn,
-                        onCheckedChange = onKeepScreenOnChanged
+                        onCheckedChange = { enabled ->
+                            performHaptic()
+                            onKeepScreenOnChanged(enabled)
+                        }
                     )
                 }
                 Text(
@@ -115,7 +125,12 @@ fun SettingsDialog(
                 )
                 Slider(
                     value = sliderValue,
-                    onValueChange = { value -> sliderValue = value },
+                    onValueChange = { value ->
+                        if (value.roundToInt() != sliderValue.roundToInt()) {
+                            performHaptic()
+                        }
+                        sliderValue = value
+                    },
                     valueRange = TuningTarget.MIN_REFERENCE_A4_HZ.toFloat()..TuningTarget.MAX_REFERENCE_A4_HZ.toFloat(),
                     steps = REFERENCE_SLIDER_STEPS,
                     onValueChangeFinished = {
@@ -163,7 +178,10 @@ fun SettingsDialog(
                     style = MaterialTheme.typography.bodyMedium
                 )
                 OutlinedButton(
-                    onClick = onResetSpectralProfiles,
+                    onClick = {
+                        performHaptic()
+                        onResetSpectralProfiles()
+                    },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(stringResource(R.string.action_reset_spectra))
@@ -185,15 +203,48 @@ private fun ChoiceButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val performHaptic = rememberSettingsHapticFeedback()
+    val handleClick = {
+        performHaptic()
+        onClick()
+    }
     if (selected) {
-        Button(onClick = onClick, modifier = modifier) {
+        Button(onClick = handleClick, modifier = modifier) {
             Text(label)
         }
     } else {
-        OutlinedButton(onClick = onClick, modifier = modifier) {
+        OutlinedButton(onClick = handleClick, modifier = modifier) {
             Text(label)
         }
     }
 }
 
+@Composable
+private fun rememberSettingsHapticFeedback(): () -> Unit {
+    val context = LocalContext.current
+    return remember(context) {
+        val vibrator = context.settingsVibrator()?.takeIf { it.hasVibrator() }
+        val effect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
+        } else {
+            VibrationEffect.createOneShot(
+                SETTINGS_HAPTIC_DURATION_MS,
+                VibrationEffect.DEFAULT_AMPLITUDE
+            )
+        }
+        val performHaptic: () -> Unit = { vibrator?.vibrate(effect) }
+        performHaptic
+    }
+}
+
+private fun Context.settingsVibrator(): Vibrator? =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)
+            ?.defaultVibrator
+    } else {
+        @Suppress("DEPRECATION")
+        getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+    }
+
 private const val REFERENCE_SLIDER_STEPS = 50
+private const val SETTINGS_HAPTIC_DURATION_MS = 8L

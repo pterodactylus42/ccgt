@@ -68,4 +68,5 @@
     <string name="settings_spectra">Spectra</string>
     <string name="settings_spectra_body">Collected spectra are used for the Spectra view. Reset them to start collecting from scratch.</string>
     <string name="action_reset_spectra">Reset collected spectra</string>
+    <string name="spectra_reset_confirmation">Collected spectra reset</string>
 </resources>

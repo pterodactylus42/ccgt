@@ -1,5 +1,10 @@
 package com.example.vibetuner.ui.tuner
 
+import android.content.Context
+import android.graphics.drawable.GradientDrawable
+import android.util.TypedValue
+import android.widget.TextView
+import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -51,6 +57,8 @@ fun TunerScreen(
     onOpenAppSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -100,7 +108,10 @@ fun TunerScreen(
             onKeepScreenOnChanged = { enabled ->
                 onEvent(TunerUiEvent.KeepScreenOnChanged(enabled))
             },
-            onResetSpectralProfiles = { onEvent(TunerUiEvent.ResetSpectralProfiles) },
+            onResetSpectralProfiles = {
+                onEvent(TunerUiEvent.ResetSpectralProfiles)
+                showSpectraResetToast(context)
+            },
             onDismiss = { onEvent(TunerUiEvent.DismissSettings) }
         )
     }
@@ -368,7 +379,30 @@ internal fun formatReference(referenceA4Hz: Double): String {
     }
 }
 
+@Suppress("DEPRECATION")
+private fun showSpectraResetToast(context: Context) {
+    val density = context.resources.displayMetrics.density
+    val textView = TextView(context).apply {
+        text = context.getString(R.string.spectra_reset_confirmation)
+        setTextColor(android.graphics.Color.WHITE)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        val horizontalPadding = (16 * density).roundToInt()
+        val verticalPadding = (12 * density).roundToInt()
+        setPadding(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding)
+        background = GradientDrawable().apply {
+            setColor(TOAST_BACKGROUND_COLOR)
+            cornerRadius = 20 * density
+        }
+    }
+    Toast(context.applicationContext).apply {
+        duration = Toast.LENGTH_SHORT
+        view = textView
+        show()
+    }
+}
+
 private const val LOW_CONFIDENCE_THRESHOLD = 0.8f
+private val TOAST_BACKGROUND_COLOR = 0xE6323232.toInt()
 
 @Preview(showBackground = true)
 @Composable
