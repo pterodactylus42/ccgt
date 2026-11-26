@@ -131,8 +131,11 @@ private fun TuningContent(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.height(16.dp))
-        NoteDisplay(state)
-        Spacer(Modifier.height(8.dp))
+        val isConsoleView = state.viewMode == TunerViewMode.CONSOLE
+        if (!isConsoleView) {
+            NoteDisplay(state)
+            Spacer(Modifier.height(8.dp))
+        }
         when (state.viewMode) {
             TunerViewMode.NEEDLE -> TuningMeter(
                 tuning = state.tuning,
@@ -157,15 +160,26 @@ private fun TuningContent(
                 onToggleScale = { onEvent(TunerUiEvent.ToggleSpectrumScale) },
                 modifier = Modifier.fillMaxWidth()
             )
+
+            TunerViewMode.CONSOLE -> ConsoleTuningView(
+                tuning = state.tuning,
+                isListening = state.isListening,
+                isPaused = state.isPaused,
+                detectedFrequencyHz = state.detectedFrequencyHz,
+                referenceA4Hz = state.referenceA4Hz,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
         Spacer(Modifier.height(8.dp))
-        Text(
-            text = state.tuning?.let { tuning ->
-                stringResource(R.string.cents_value, formatCentsValue(tuning.cents))
-            } ?: stringResource(R.string.value_unknown),
-            style = MaterialTheme.typography.headlineMedium,
-            color = tuningStatusColor(state.tuning?.status)
-        )
+        if (!isConsoleView) {
+            Text(
+                text = state.tuning?.let { tuning ->
+                    stringResource(R.string.cents_value, formatCentsValue(tuning.cents))
+                } ?: stringResource(R.string.value_unknown),
+                style = MaterialTheme.typography.headlineMedium,
+                color = tuningStatusColor(state.tuning?.status)
+            )
+        }
         val confidence = state.tuning?.confidence
         if (confidence != null && confidence < LOW_CONFIDENCE_THRESHOLD) {
             Text(
@@ -452,6 +466,31 @@ private fun HistogramScreenPreview() {
                     )
                 },
                 viewMode = TunerViewMode.HISTOGRAM,
+                isListening = true
+            ),
+            onEvent = {},
+            onRequestMicrophonePermission = {},
+            onOpenAppSettings = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ConsoleScreenPreview() {
+    VibeTunerTheme(dynamicColor = false) {
+        TunerScreen(
+            state = TunerUiState(
+                permission = MicrophonePermission.GRANTED,
+                referenceA4Hz = 440.0,
+                tuning = TuningState(
+                    note = Note(NoteName.A, 4),
+                    cents = 2.4,
+                    status = TuningStatus.IN_TUNE,
+                    confidence = 0.91f
+                ),
+                detectedFrequencyHz = 440.6,
+                viewMode = TunerViewMode.CONSOLE,
                 isListening = true
             ),
             onEvent = {},

@@ -54,11 +54,26 @@
         <item quantity="other">Spectrum at %1$s Hz with %2$d samples</item>
     </plurals>
 
+    <string name="console_header">CCGT // TUNER CONSOLE</string>
+    <string name="console_signal">SIGNAL %1$s</string>
+    <string name="console_reference">REF A4 %1$s Hz</string>
+    <string name="console_cents">CENTS %1$s</string>
+    <string name="console_live">LIVE</string>
+    <string name="console_idle">IDLE</string>
+    <string name="console_description">Console tuner, note %1$s, signal %2$s, cents %3$s, %4$s</string>
+    <string name="console_status_in_tune">IN TUNE</string>
+    <string name="console_status_flat">FLAT</string>
+    <string name="console_status_sharp">SHARP</string>
+    <string name="console_status_listening">LISTEN</string>
+    <string name="console_status_paused">PAUSED</string>
+    <string name="console_status_ready">READY</string>
+
     <string name="settings_title">Settings</string>
     <string name="settings_display">Display</string>
     <string name="view_needle">Needle</string>
     <string name="view_histogram">Histogram</string>
     <string name="view_spectrum">Spectra</string>
+    <string name="view_console">Console</string>
     <string name="settings_keep_screen_on">Keep screen on</string>
     <string name="settings_keep_screen_on_body">Prevents the display from turning off while tuning.</string>
     <string name="settings_reference_pitch">Reference pitch</string>
