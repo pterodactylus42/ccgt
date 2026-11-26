@@ -115,6 +115,10 @@ class TunerViewModel(
                 selectSpectrumFrequency(event.frequencyHz)
             is TunerUiEvent.KeepScreenOnChanged ->
                 applyKeepScreenOn(event.enabled, persist = true)
+            TunerUiEvent.ResetSpectralProfiles -> spectralProfiler.reset()
+            TunerUiEvent.ToggleSpectrumScale -> _uiState.update { state ->
+                state.copy(isSpectrumLogScale = !state.isSpectrumLogScale)
+            }
         }
     }
 

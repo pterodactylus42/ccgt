@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class InMemorySpectralProfileStoreTest {
@@ -120,6 +121,22 @@ class InMemorySpectralProfileStoreTest {
         val profiles = store.collectedProfiles.value
         assertEquals(listOf(330.0, 441.0), profiles.map { it.frequencyHz })
         assertEquals(2, profiles.last().sampleCount)
+    }
+
+    @Test
+    fun resetClearsCollectedProfiles() {
+        val store = InMemorySpectralProfileStore()
+        store.record(TestSignals.sine(440.0, frameSize, sampleRateHz), sampleRateHz, 440.0, 1f)
+        store.record(TestSignals.sine(220.0, frameSize, sampleRateHz), sampleRateHz, 220.0, 1f)
+
+        store.reset()
+
+        assertNull(store.findProfile(440.0))
+        assertNull(store.findProfile(220.0))
+        assertTrue(store.collectedProfiles.value.isEmpty())
+
+        store.record(TestSignals.sine(440.0, frameSize, sampleRateHz), sampleRateHz, 440.0, 1f)
+        assertNotNull(store.findProfile(440.0))
     }
 
     @Test

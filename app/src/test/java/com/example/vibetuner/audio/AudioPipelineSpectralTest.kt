@@ -226,6 +226,11 @@ class AudioPipelineSpectralTest {
         }
 
         override fun findProfile(frequencyHz: Double): SpectralProfile? = profile
+
+        override fun reset() {
+            profile = null
+            profilesFlow.value = emptyList()
+        }
     }
 
     private data class RecordedSample(

@@ -16,4 +16,8 @@ sealed interface TunerUiEvent {
     data class SpectrumFrequencySelected(val frequencyHz: Double) : TunerUiEvent
 
     data class KeepScreenOnChanged(val enabled: Boolean) : TunerUiEvent
+
+    data object ResetSpectralProfiles : TunerUiEvent
+
+    data object ToggleSpectrumScale : TunerUiEvent
 }

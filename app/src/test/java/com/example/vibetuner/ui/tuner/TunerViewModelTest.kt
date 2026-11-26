@@ -375,6 +375,21 @@ class TunerViewModelTest {
         }
 
     @Test
+    fun `spectrum scale toggles between linear and log`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            assertFalse(viewModel.uiState.value.isSpectrumLogScale)
+
+            viewModel.onEvent(TunerUiEvent.ToggleSpectrumScale)
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.isSpectrumLogScale)
+
+            viewModel.onEvent(TunerUiEvent.ToggleSpectrumScale)
+            advanceUntilIdle()
+            assertFalse(viewModel.uiState.value.isSpectrumLogScale)
+        }
+
+    @Test
     fun `keep screen on change updates state and persists`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModel()
@@ -396,6 +411,23 @@ class TunerViewModelTest {
             advanceUntilIdle()
 
             assertTrue(viewModel.uiState.value.keepScreenOn)
+        }
+
+    @Test
+    fun `reset spectra clears profiler and state`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            spectralProfiler.emitProfiles(listOf(spectrumProfile(440.0)))
+            advanceUntilIdle()
+            assertEquals(1, viewModel.uiState.value.spectralProfiles.size)
+
+            viewModel.onEvent(TunerUiEvent.ResetSpectralProfiles)
+            advanceUntilIdle()
+
+            assertEquals(1, spectralProfiler.resetCount)
+            val state = viewModel.uiState.value
+            assertTrue(state.spectralProfiles.isEmpty())
+            assertEquals(null, state.selectedSpectrumFrequencyHz)
         }
 
     private fun spectrumProfile(
@@ -493,6 +525,14 @@ private class FakeSpectralProfiler : SpectralProfiler {
     ) = Unit
 
     override fun findProfile(frequencyHz: Double): SpectralProfile? = null
+
+    var resetCount = 0
+        private set
+
+    override fun reset() {
+        resetCount++
+        profilesFlow.value = emptyList()
+    }
 
     fun emitProfiles(profiles: List<SpectralProfile>) {
         profilesFlow.value = profiles

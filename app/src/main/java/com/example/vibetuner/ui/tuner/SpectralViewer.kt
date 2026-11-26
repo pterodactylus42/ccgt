@@ -1,6 +1,7 @@
 package com.example.vibetuner.ui.tuner
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,9 @@ import com.example.vibetuner.R
 import com.example.vibetuner.audio.spectral.SpectralProfile
 import com.example.vibetuner.ui.theme.TunerGreen
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.exp
+import kotlin.math.ln
 import kotlin.math.log10
 import kotlin.math.roundToInt
 
@@ -39,7 +43,9 @@ import kotlin.math.roundToInt
 fun SpectralViewer(
     profiles: List<SpectralProfile>,
     selectedFrequencyHz: Double?,
+    isLogScale: Boolean,
     onFrequencySelected: (Double) -> Unit,
+    onToggleScale: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val selectedProfile = profiles.selectedProfile(selectedFrequencyHz)
@@ -124,26 +130,57 @@ fun SpectralViewer(
             }
         }
         Spacer(Modifier.height(12.dp))
-        SpectrumPlot(profile = selectedProfile)
-        Row(
+        val description = pluralStringResource(
+            R.plurals.spectrum_description,
+            selectedProfile.sampleCount,
+            formatFrequency(selectedProfile.frequencyHz),
+            selectedProfile.sampleCount
+        )
+        val scaleLabel = stringResource(
+            if (isLogScale) R.string.spectrum_scale_log else R.string.spectrum_scale_linear
+        )
+        val toggleLabel = stringResource(
+            if (isLogScale) R.string.spectrum_switch_to_linear else R.string.spectrum_switch_to_log
+        )
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
+                .semantics { contentDescription = "$description, $scaleLabel" }
+                .clickable(onClickLabel = toggleLabel, onClick = onToggleScale)
         ) {
-            Text(
-                text = stringResource(R.string.spectrum_axis_low),
-                style = MaterialTheme.typography.labelSmall,
-                color = mutedColor
-            )
-            Text(
-                text = stringResource(
-                    R.string.frequency_value,
-                    formatFrequency(selectedProfile.sampleRateHz / 2.0)
-                ),
-                style = MaterialTheme.typography.labelSmall,
-                color = mutedColor
-            )
+            SpectrumPlot(profile = selectedProfile, isLogScale = isLogScale)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = if (isLogScale) {
+                        stringResource(
+                            R.string.frequency_value,
+                            formatFrequency(SPECTRUM_MIN_LOG_FREQUENCY_HZ)
+                        )
+                    } else {
+                        stringResource(R.string.spectrum_axis_low)
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = mutedColor
+                )
+                Text(
+                    text = scaleLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = mutedColor
+                )
+                Text(
+                    text = stringResource(
+                        R.string.frequency_value,
+                        formatFrequency(selectedProfile.sampleRateHz / 2.0)
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = mutedColor
+                )
+            }
         }
     }
 }
@@ -151,23 +188,17 @@ fun SpectralViewer(
 @Composable
 private fun SpectrumPlot(
     profile: SpectralProfile,
+    isLogScale: Boolean,
     modifier: Modifier = Modifier
 ) {
     val lineColor = MaterialTheme.colorScheme.primary
     val fillColor = lineColor.copy(alpha = 0.22f)
     val gridColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val description = pluralStringResource(
-        R.plurals.spectrum_description,
-        profile.sampleCount,
-        formatFrequency(profile.frequencyHz),
-        profile.sampleCount
-    )
 
     Canvas(
         modifier = modifier
             .fillMaxWidth()
             .height(SPECTRUM_HEIGHT)
-            .semantics { contentDescription = description }
     ) {
         val horizontalPadding = 8.dp.toPx()
         val verticalPadding = 12.dp.toPx()
@@ -190,16 +221,34 @@ private fun SpectrumPlot(
 
         val magnitudes = profile.magnitudes
         val columns = plotWidth.roundToInt().coerceAtLeast(1)
+        val nyquistHz = profile.sampleRateHz / 2.0
+        val binWidthHz = profile.sampleRateHz.toDouble() / profile.fftSize
+        val logRange = ln(nyquistHz / SPECTRUM_MIN_LOG_FREQUENCY_HZ)
         val fillPath = Path()
         val outlinePath = Path()
 
         for (column in 0..columns) {
-            val startBin = (column.toLong() * magnitudes.size / (columns + 1))
-                .toInt()
-                .coerceIn(0, magnitudes.lastIndex)
-            val endBin = (((column + 1).toLong() * magnitudes.size) / (columns + 1))
-                .toInt()
-                .coerceIn(startBin + 1, magnitudes.size)
+            val startBin: Int
+            val endBin: Int
+            if (isLogScale) {
+                val startFrequency = SPECTRUM_MIN_LOG_FREQUENCY_HZ *
+                    exp(logRange * column.toDouble() / (columns + 1))
+                val endFrequency = SPECTRUM_MIN_LOG_FREQUENCY_HZ *
+                    exp(logRange * (column + 1).toDouble() / (columns + 1))
+                startBin = (startFrequency / binWidthHz)
+                    .toInt()
+                    .coerceIn(0, magnitudes.lastIndex)
+                endBin = ceil(endFrequency / binWidthHz)
+                    .toInt()
+                    .coerceIn(startBin + 1, magnitudes.size)
+            } else {
+                startBin = (column.toLong() * magnitudes.size / (columns + 1))
+                    .toInt()
+                    .coerceIn(0, magnitudes.lastIndex)
+                endBin = (((column + 1).toLong() * magnitudes.size) / (columns + 1))
+                    .toInt()
+                    .coerceIn(startBin + 1, magnitudes.size)
+            }
             var peak = 0f
             for (bin in startBin until endBin) {
                 if (magnitudes[bin] > peak) peak = magnitudes[bin]
@@ -226,8 +275,14 @@ private fun SpectrumPlot(
         drawPath(fillPath, fillColor)
         drawPath(outlinePath, lineColor, style = Stroke(width = 1.5.dp.toPx()))
 
-        val nyquistHz = profile.sampleRateHz / 2.0
-        val fundamentalFraction = (profile.frequencyHz / nyquistHz).toFloat().coerceIn(0f, 1f)
+        val fundamentalFraction = if (isLogScale) {
+            (ln(profile.frequencyHz.coerceAtLeast(SPECTRUM_MIN_LOG_FREQUENCY_HZ) /
+                SPECTRUM_MIN_LOG_FREQUENCY_HZ) / logRange)
+                .toFloat()
+                .coerceIn(0f, 1f)
+        } else {
+            (profile.frequencyHz / nyquistHz).toFloat().coerceIn(0f, 1f)
+        }
         val fundamentalX = left + plotWidth * fundamentalFraction
         drawLine(
             color = TunerGreen.copy(alpha = 0.65f),
@@ -251,3 +306,4 @@ private fun List<SpectralProfile>.selectedProfile(
 private val SPECTRUM_HEIGHT = 220.dp
 private const val MIN_DISPLAY_MAGNITUDE = 1e-4f
 private const val MIN_DISPLAY_DECIBELS = -70f
+private const val SPECTRUM_MIN_LOG_FREQUENCY_HZ = 20.0

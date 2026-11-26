@@ -19,6 +19,7 @@ data class TunerUiState(
     val pitchHistory: List<PitchSample> = emptyList(),
     val spectralProfiles: List<SpectralProfile> = emptyList(),
     val selectedSpectrumFrequencyHz: Double? = null,
+    val isSpectrumLogScale: Boolean = false,
     val viewMode: TunerViewMode = TunerViewMode.NEEDLE,
     val keepScreenOn: Boolean = false,
     val isListening: Boolean = false,

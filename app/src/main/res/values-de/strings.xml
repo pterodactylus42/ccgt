@@ -23,7 +23,7 @@
     <string name="action_done">Fertig</string>
 
     <string name="permission_title">Mikrofonzugriff</string>
-    <string name="permission_body">Vibe Tuner hört jeweils einen Ton, um anzuzeigen, wie weit er von der Zieltonhöhe entfernt ist. Audio wird auf diesem Gerät verarbeitet und nie aufgezeichnet.</string>
+    <string name="permission_body">CCGT hört jeweils einen Ton, um anzuzeigen, wie weit er von der Zieltonhöhe entfernt ist. Audio wird auf diesem Gerät verarbeitet und nie aufgezeichnet.</string>
     <string name="permission_allow">Mikrofon erlauben</string>
     <string name="permission_request_again">Erneut anfragen</string>
     <string name="permission_denied_hint">Wenn das System keine Abfrage mehr anzeigt, aktiviere das Mikrofon in den App-Einstellungen.</string>
@@ -39,6 +39,10 @@
     <string name="spectrum_empty">Noch keine Spektren gesammelt</string>
     <string name="spectrum_empty_hint">Spiele während des Zuhörens Töne, um ihre Spektren zu sammeln.</string>
     <string name="spectrum_axis_low">0 Hz</string>
+    <string name="spectrum_scale_linear">Linear</string>
+    <string name="spectrum_scale_log">Log</string>
+    <string name="spectrum_switch_to_log">Zur logarithmischen Skala wechseln</string>
+    <string name="spectrum_switch_to_linear">Zur linearen Skala wechseln</string>
     <plurals name="spectrum_sample_count">
         <item quantity="one">%1$d Messung</item>
         <item quantity="other">%1$d Messungen</item>
@@ -59,4 +63,7 @@
     <string name="settings_reference_pitch_body">Stelle die Frequenz von A4 ein. Orchester verwenden häufig 440 Hz oder 442 Hz.</string>
     <string name="reference_a4_value">A4 = %1$d Hz</string>
     <string name="reference_range">Bereich %1$d\u2013%2$d Hz</string>
+    <string name="settings_spectra">Spektren</string>
+    <string name="settings_spectra_body">Gesammelte Spektren werden für die Spektrenansicht verwendet. Setze sie zurück, um neu zu beginnen.</string>
+    <string name="action_reset_spectra">Gesammelte Spektren zurücksetzen</string>
 </resources>

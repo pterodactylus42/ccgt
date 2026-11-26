@@ -2,7 +2,7 @@ Here is the complete architecture documentation, translated into English and mer
 
 ---
 
-# Architecture Documentation — Chromatic Tuner App (Android)
+# Architecture Documentation — CCGT: Confidence-Calibrated Gradient Tuner (Android)
 
 **Version:** 0.1
 **Template:** Based on arc42

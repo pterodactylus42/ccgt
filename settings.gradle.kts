@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "vibeTuner"
+rootProject.name = "CCGT"
 include(":app")
  

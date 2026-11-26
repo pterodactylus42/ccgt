@@ -37,6 +37,7 @@ fun SettingsDialog(
     onReferenceChanged: (Double) -> Unit,
     onViewModeChanged: (TunerViewMode) -> Unit,
     onKeepScreenOnChanged: (Boolean) -> Unit,
+    onResetSpectralProfiles: () -> Unit,
     onDismiss: () -> Unit
 ) {
     var sliderValue by remember(referenceA4Hz) {
@@ -153,6 +154,20 @@ fun SettingsDialog(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Text(
+                    text = stringResource(R.string.settings_spectra),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = stringResource(R.string.settings_spectra_body),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                OutlinedButton(
+                    onClick = onResetSpectralProfiles,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.action_reset_spectra))
+                }
             }
         },
         confirmButton = {

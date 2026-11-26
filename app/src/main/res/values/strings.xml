@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Vibe Tuner</string>
+    <string name="app_name">CCGT</string>
 
     <string name="reference_frequency_button">A4 %1$s Hz</string>
     <string name="cents_value">%1$s cents</string>
@@ -25,7 +25,7 @@
     <string name="action_done">Done</string>
 
     <string name="permission_title">Microphone access</string>
-    <string name="permission_body">Vibe Tuner listens to one note at a time to show how far it is from the target pitch. Audio is processed on this device and is never recorded.</string>
+    <string name="permission_body">CCGT listens to one note at a time to show how far it is from the target pitch. Audio is processed on this device and is never recorded.</string>
     <string name="permission_allow">Allow microphone</string>
     <string name="permission_request_again">Request again</string>
     <string name="permission_denied_hint">If the system no longer shows a prompt, enable Microphone in app settings.</string>
@@ -41,6 +41,10 @@
     <string name="spectrum_empty">No spectra collected yet</string>
     <string name="spectrum_empty_hint">Play notes while listening to collect their spectra.</string>
     <string name="spectrum_axis_low">0 Hz</string>
+    <string name="spectrum_scale_linear">Linear</string>
+    <string name="spectrum_scale_log">Log</string>
+    <string name="spectrum_switch_to_log">Switch to log scale</string>
+    <string name="spectrum_switch_to_linear">Switch to linear scale</string>
     <plurals name="spectrum_sample_count">
         <item quantity="one">%1$d sample</item>
         <item quantity="other">%1$d samples</item>
@@ -61,4 +65,7 @@
     <string name="settings_reference_pitch_body">Set the frequency of A4. Orchestras commonly use 440 Hz or 442 Hz.</string>
     <string name="reference_a4_value">A4 = %1$d Hz</string>
     <string name="reference_range">Range %1$d\u2013%2$d Hz</string>
+    <string name="settings_spectra">Spectra</string>
+    <string name="settings_spectra_body">Collected spectra are used for the Spectra view. Reset them to start collecting from scratch.</string>
+    <string name="action_reset_spectra">Reset collected spectra</string>
 </resources>

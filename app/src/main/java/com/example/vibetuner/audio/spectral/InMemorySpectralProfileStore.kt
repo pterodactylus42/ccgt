@@ -88,6 +88,14 @@ class InMemorySpectralProfileStore(
         }
     }
 
+    override fun reset() {
+        synchronized(lock) {
+            profilesById.clear()
+            nextProfileId = 0L
+            publishCollectedProfiles()
+        }
+    }
+
     private fun transformFor(sampleCount: Int): SpectralTransform {
         val fftSize = nextPowerOfTwo(sampleCount)
         val cached = cachedTransform

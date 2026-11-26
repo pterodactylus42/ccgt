@@ -100,6 +100,7 @@ fun TunerScreen(
             onKeepScreenOnChanged = { enabled ->
                 onEvent(TunerUiEvent.KeepScreenOnChanged(enabled))
             },
+            onResetSpectralProfiles = { onEvent(TunerUiEvent.ResetSpectralProfiles) },
             onDismiss = { onEvent(TunerUiEvent.DismissSettings) }
         )
     }
@@ -138,9 +139,11 @@ private fun TuningContent(
             TunerViewMode.SPECTRUM -> SpectralViewer(
                 profiles = state.spectralProfiles,
                 selectedFrequencyHz = state.selectedSpectrumFrequencyHz,
+                isLogScale = state.isSpectrumLogScale,
                 onFrequencySelected = { frequencyHz ->
                     onEvent(TunerUiEvent.SpectrumFrequencySelected(frequencyHz))
                 },
+                onToggleScale = { onEvent(TunerUiEvent.ToggleSpectrumScale) },
                 modifier = Modifier.fillMaxWidth()
             )
         }

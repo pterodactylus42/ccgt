@@ -15,4 +15,6 @@ interface SpectralProfiler {
     )
 
     fun findProfile(frequencyHz: Double): SpectralProfile?
+
+    fun reset()
 }
