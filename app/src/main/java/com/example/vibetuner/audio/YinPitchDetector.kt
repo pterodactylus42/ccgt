@@ -6,7 +6,8 @@ import kotlin.math.abs
 class YinPitchDetector(
     private val threshold: Float = DEFAULT_THRESHOLD,
     private val minFrequencyHz: Double = DEFAULT_MIN_FREQUENCY_HZ,
-    private val maxFrequencyHz: Double = DEFAULT_MAX_FREQUENCY_HZ
+    private val maxFrequencyHz: Double = DEFAULT_MAX_FREQUENCY_HZ,
+    private val returnLowConfidenceEstimates: Boolean = false
 ) : PitchDetector {
 
     init {
@@ -41,7 +42,11 @@ class YinPitchDetector(
             }
             tau++
         }
-        if (tau > maxTau) return null
+        if (tau > maxTau) {
+            if (!returnLowConfidenceEstimates) return null
+            tau = findLowestDifferenceTau(minTau, maxTau)
+            if (tau < 0) return null
+        }
 
         var refinedTau = tau.toDouble()
         if (tau > 1 && tau < maxTau) {
@@ -61,6 +66,19 @@ class YinPitchDetector(
 
         val confidence = (1.0 - cumulativeMean[tau]).coerceIn(0.0, 1.0).toFloat()
         return PitchReading(frequencyHz = frequencyHz, confidence = confidence)
+    }
+
+    private fun findLowestDifferenceTau(minTau: Int, maxTau: Int): Int {
+        var bestTau = -1
+        var bestValue = Float.MAX_VALUE
+        for (tau in minTau..maxTau) {
+            val value = cumulativeMean[tau]
+            if (value < bestValue) {
+                bestValue = value
+                bestTau = tau
+            }
+        }
+        return bestTau
     }
 
     private fun computeDifference(samples: FloatArray, integrationWindow: Int, maxTau: Int) {

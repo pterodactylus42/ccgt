@@ -80,4 +80,26 @@ class YinPitchDetectorTest {
         assertNotNull(reading)
         assertTrue(reading!!.confidence in 0f..1f)
     }
+
+    @Test
+    fun canReturnEstimateWhenNoTauPassesTheThreshold() {
+        val samples = TestSignals.sine(440.0, sampleCount = 4096, sampleRateHz = sampleRateHz)
+        val strictDetector = YinPitchDetector(
+            threshold = 1e-5f,
+            minFrequencyHz = 400.0,
+            maxFrequencyHz = 500.0
+        )
+        val trackingDetector = YinPitchDetector(
+            threshold = 1e-5f,
+            minFrequencyHz = 400.0,
+            maxFrequencyHz = 500.0,
+            returnLowConfidenceEstimates = true
+        )
+
+        assertNull(strictDetector.detect(samples, sampleRateHz))
+        val reading = trackingDetector.detect(samples, sampleRateHz)
+
+        assertNotNull(reading)
+        assertEquals(440.0, reading!!.frequencyHz, 2.0)
+    }
 }
