@@ -1,0 +1,92 @@
+<resources>
+    <string name="reference_frequency_button">A4 %1$s Hz</string>
+    <string name="cents_value">%1$s Cent</string>
+    <string name="frequency_value">%1$s Hz</string>
+    <string name="audio_frame_rate">Audio %1$d fps</string>
+    <string name="value_unknown">--</string>
+    <string name="cents_negative_max">\u221250</string>
+    <string name="cents_center">0</string>
+    <string name="cents_positive_max">+50</string>
+
+    <string name="status_in_tune">Gestimmt</string>
+    <string name="status_too_flat">Zu tief</string>
+    <string name="status_too_sharp">Zu hoch</string>
+    <string name="status_listening">Warte auf einen Ton</string>
+    <string name="status_paused">Pausiert</string>
+    <string name="status_ready">Bereit</string>
+    <string name="low_signal">Schwaches Signal</string>
+    <string name="play_note_hint">Spiele jeweils einen Ton in der Nähe des Mikrofons.</string>
+
+    <string name="action_start">Starten</string>
+    <string name="action_pause">Pausieren</string>
+    <string name="action_resume">Fortsetzen</string>
+    <string name="action_try_again">Erneut versuchen</string>
+    <string name="action_done">Fertig</string>
+
+    <string name="permission_title">Mikrofonzugriff</string>
+    <string name="permission_body">CCGT hört jeweils einen Ton, um anzuzeigen, wie weit er von der Zieltonhöhe entfernt ist. Audio wird auf diesem Gerät verarbeitet und nie aufgezeichnet.</string>
+    <string name="permission_allow">Mikrofon erlauben</string>
+    <string name="permission_request_again">Erneut anfragen</string>
+    <string name="permission_denied_hint">Wenn das System keine Abfrage mehr anzeigt, aktiviere das Mikrofon in den App-Einstellungen.</string>
+    <string name="permission_open_settings">App-Einstellungen öffnen</string>
+
+    <string name="tuning_meter_description">Stimmgerät, %1$s, %2$s, %3$s</string>
+    <string name="tuning_meter_no_pitch">Stimmgerät, keine Tonhöhe erkannt</string>
+
+    <string name="pitch_histogram_description">Tonhöhen-Histogramm, %1$d Messwerte, Scrollen: %2$s</string>
+    <string name="pitch_histogram_empty_description">Tonhöhen-Histogramm, noch keine Messwerte, Scrollen: %1$s</string>
+    <string name="pitch_histogram_empty">Warte auf einen Ton</string>
+    <string name="histogram_speed_normal">1×</string>
+    <string name="histogram_speed_slow">0,5×</string>
+    <string name="histogram_speed_normal_description">normal</string>
+    <string name="histogram_speed_slow_description">langsam</string>
+    <string name="histogram_switch_to_slow_speed">Langsameres Scrollen verwenden</string>
+    <string name="histogram_switch_to_normal_speed">Normales Scrollen verwenden</string>
+
+    <string name="spectrum_empty">Noch keine Spektren gesammelt</string>
+    <string name="spectrum_empty_hint">Spiele während des Zuhörens Töne, um ihre Spektren zu sammeln.</string>
+    <string name="spectrum_axis_low">0 Hz</string>
+    <string name="spectrum_scale_linear">Linear</string>
+    <string name="spectrum_scale_log">Log</string>
+    <string name="spectrum_switch_to_log">Zur logarithmischen Skala wechseln</string>
+    <string name="spectrum_switch_to_linear">Zur linearen Skala wechseln</string>
+    <plurals name="spectrum_sample_count">
+        <item quantity="one">%1$d Messung</item>
+        <item quantity="other">%1$d Messungen</item>
+    </plurals>
+    <plurals name="spectrum_description">
+        <item quantity="one">Spektrum bei %1$s Hz mit %2$d Messung</item>
+        <item quantity="other">Spektrum bei %1$s Hz mit %2$d Messungen</item>
+    </plurals>
+
+    <string name="console_header">CCGT // STIMMGERÄT-KONSOLE</string>
+    <string name="console_signal">SIGNAL %1$s</string>
+    <string name="console_reference">REF A4 %1$s Hz</string>
+    <string name="console_cents">CENT %1$s</string>
+    <string name="console_live">LIVE</string>
+    <string name="console_idle">IDLE</string>
+    <string name="console_description">Konsolen-Stimmgerät, Ton %1$s, Signal %2$s, Cent %3$s, %4$s</string>
+    <string name="console_status_in_tune">STIMMT</string>
+    <string name="console_status_flat">TIEF</string>
+    <string name="console_status_sharp">HOCH</string>
+    <string name="console_status_listening">LAUSCHT</string>
+    <string name="console_status_paused">PAUSE</string>
+    <string name="console_status_ready">BEREIT</string>
+
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_display">Anzeige</string>
+    <string name="view_needle">Zeiger</string>
+    <string name="view_histogram">Histogramm</string>
+    <string name="view_spectrum">Spektren</string>
+    <string name="view_console">Konsole</string>
+    <string name="settings_keep_screen_on">Bildschirm eingeschaltet lassen</string>
+    <string name="settings_keep_screen_on_body">Verhindert, dass das Display während des Stimmens ausgeschaltet wird.</string>
+    <string name="settings_reference_pitch">Referenztonhöhe</string>
+    <string name="settings_reference_pitch_body">Stelle die Frequenz von A4 ein. Orchester verwenden häufig 440 Hz oder 442 Hz.</string>
+    <string name="reference_a4_value">A4 = %1$d Hz</string>
+    <string name="reference_range">Bereich %1$d\u2013%2$d Hz</string>
+    <string name="settings_spectra">Spektren</string>
+    <string name="settings_spectra_body">Gesammelte Spektren werden für die Spektrenansicht verwendet. Setze sie zurück, um neu zu beginnen.</string>
+    <string name="action_reset_spectra">Gesammelte Spektren zurücksetzen</string>
+    <string name="spectra_reset_confirmation">Gesammelte Spektren zurückgesetzt</string>
+</resources>

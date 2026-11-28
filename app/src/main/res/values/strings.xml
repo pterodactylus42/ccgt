@@ -1,22 +1,94 @@
 <resources>
-    <!-- General App strings -->
-    <string name="app_name">ccgt</string>
-    <string name="title_action_bar"> •-&lt;==== </string>
-    <string name="hertz_string">Hz</string>
-    <string name="choose">...</string>
-    <!-- Settings strings -->
-    <string name="title_activity_settings">Settings</string>
-    <string name="algorithm_header">Pitch detection</string>
-    <string name="algorithm_title">Algorithm</string>
-    <string name="calibration_header">Calibration</string>
-    <string name="calibration_title">Frequency</string>
-    <string name="display_header">Display</string>
-    <string name="display_title">Slow speed</string>
-    <string name="audio_header">Audio settings</string>
-    <string name="audio_samplerate_title">Samplerate</string>
-    <string name="audio_buffersize_title">Buffersize</string>
-    <string name="splash_title">Splash screen</string>
-    <string name="spectrogram_title">Logarithmic spectrogram</string>
-    <string name="octave_title">Show octave</string>
-    <string name="keep_screen_on_title">Keep Screen On</string>
+    <string name="app_name">CCGT</string>
+
+    <string name="reference_frequency_button">A4 %1$s Hz</string>
+    <string name="cents_value">%1$s cents</string>
+    <string name="frequency_value">%1$s Hz</string>
+    <string name="audio_frame_rate">Audio %1$d fps</string>
+    <string name="value_unknown">--</string>
+    <string name="cents_negative_max">\u221250</string>
+    <string name="cents_center">0</string>
+    <string name="cents_positive_max">+50</string>
+
+    <string name="status_in_tune">In tune</string>
+    <string name="status_too_flat">Too flat</string>
+    <string name="status_too_sharp">Too sharp</string>
+    <string name="status_listening">Listening for a note</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_ready">Ready</string>
+    <string name="low_signal">Low signal</string>
+    <string name="play_note_hint">Play one note at a time near the microphone.</string>
+
+    <string name="action_start">Start</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_try_again">Try again</string>
+    <string name="action_done">Done</string>
+
+    <string name="permission_title">Microphone access</string>
+    <string name="permission_body">CCGT listens to one note at a time to show how far it is from the target pitch. Audio is processed on this device and is never recorded.</string>
+    <string name="permission_allow">Allow microphone</string>
+    <string name="permission_request_again">Request again</string>
+    <string name="permission_denied_hint">If the system no longer shows a prompt, enable Microphone in app settings.</string>
+    <string name="permission_open_settings">Open app settings</string>
+
+    <string name="tuning_meter_description">Tuning meter, %1$s, %2$s, %3$s</string>
+    <string name="tuning_meter_no_pitch">Tuning meter, no pitch detected</string>
+
+    <string name="pitch_histogram_description">Pitch histogram, %1$d readings, %2$s scrolling</string>
+    <string name="pitch_histogram_empty_description">Pitch histogram, no readings yet, %1$s scrolling</string>
+    <string name="pitch_histogram_empty">Waiting for a note</string>
+    <string name="histogram_speed_normal">1×</string>
+    <string name="histogram_speed_slow">0.5×</string>
+    <string name="histogram_speed_normal_description">normal</string>
+    <string name="histogram_speed_slow_description">slow</string>
+    <string name="histogram_switch_to_slow_speed">Use slower scrolling</string>
+    <string name="histogram_switch_to_normal_speed">Use normal scrolling</string>
+
+    <string name="spectrum_empty">No spectra collected yet</string>
+    <string name="spectrum_empty_hint">Play notes while listening to collect their spectra.</string>
+    <string name="spectrum_axis_low">0 Hz</string>
+    <string name="spectrum_scale_linear">Linear</string>
+    <string name="spectrum_scale_log">Log</string>
+    <string name="spectrum_switch_to_log">Switch to log scale</string>
+    <string name="spectrum_switch_to_linear">Switch to linear scale</string>
+    <plurals name="spectrum_sample_count">
+        <item quantity="one">%1$d sample</item>
+        <item quantity="other">%1$d samples</item>
+    </plurals>
+    <plurals name="spectrum_description">
+        <item quantity="one">Spectrum at %1$s Hz with %2$d sample</item>
+        <item quantity="other">Spectrum at %1$s Hz with %2$d samples</item>
+    </plurals>
+
+    <string name="console_header">CCGT // TUNER CONSOLE</string>
+    <string name="console_signal">SIGNAL %1$s</string>
+    <string name="console_reference">REF A4 %1$s Hz</string>
+    <string name="console_cents">CENTS %1$s</string>
+    <string name="console_live">LIVE</string>
+    <string name="console_idle">IDLE</string>
+    <string name="console_description">Console tuner, note %1$s, signal %2$s, cents %3$s, %4$s</string>
+    <string name="console_status_in_tune">IN TUNE</string>
+    <string name="console_status_flat">FLAT</string>
+    <string name="console_status_sharp">SHARP</string>
+    <string name="console_status_listening">LISTEN</string>
+    <string name="console_status_paused">PAUSED</string>
+    <string name="console_status_ready">READY</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_display">Display</string>
+    <string name="view_needle">Needle</string>
+    <string name="view_histogram">Histogram</string>
+    <string name="view_spectrum">Spectra</string>
+    <string name="view_console">Console</string>
+    <string name="settings_keep_screen_on">Keep screen on</string>
+    <string name="settings_keep_screen_on_body">Prevents the display from turning off while tuning.</string>
+    <string name="settings_reference_pitch">Reference pitch</string>
+    <string name="settings_reference_pitch_body">Set the frequency of A4. Orchestras commonly use 440 Hz or 442 Hz.</string>
+    <string name="reference_a4_value">A4 = %1$d Hz</string>
+    <string name="reference_range">Range %1$d\u2013%2$d Hz</string>
+    <string name="settings_spectra">Spectra</string>
+    <string name="settings_spectra_body">Collected spectra are used for the Spectra view. Reset them to start collecting from scratch.</string>
+    <string name="action_reset_spectra">Reset collected spectra</string>
+    <string name="spectra_reset_confirmation">Collected spectra reset</string>
 </resources>
