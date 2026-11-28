@@ -24,7 +24,7 @@ import de.fff.ccgt.ui.tuner.TunerViewModel
 class MainActivity : ComponentActivity() {
 
     private val viewModel: TunerViewModel by lazy {
-        val container = (application as VibeTunerApplication).container
+        val container = (application as TunerApplication).container
         ViewModelProvider(
             this,
             TunerViewModel.factory(
