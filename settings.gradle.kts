@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "CCGT"
+rootProject.name = "ccgt"
 include(":app")
  

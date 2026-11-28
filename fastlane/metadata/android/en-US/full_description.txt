@@ -1,7 +1,6 @@
-console chromatic guitar tuner helps getting musical instruments in tune.
-It is ad-free, straightforward and intuitive. Only a few MB of storage are needed.
-The reference frequency A4 can be chosen from 432 to 443 Hz.
-Audio driver, algorithm and some other things can be adjusted to your instrument in the settings.
-The deviation from the next correct pitch is show as flowing histogram and in the color of the pitch name.
-Additionally the octave can be shown.
-While the audio engine can be freely configured, some settings might cause your mobile to choke. If you get no readings, choose smaller buffersize and samplerate values.
+Confident Chromatic Gradient Tuner is a tuner for musical instruments.
+The app is ad-free, functional, and intuitive, offering multiple views for tuning.
+It features a needle view, a fluid display, and a console view of the pitch.
+The A4 reference frequency is adjustable in the settings, with presets available for 440 and 442 Hz.
+In noisy environments, the app relies on previously learned profiles of the instrument being used to ensure more stable tuning.
+These profiles are used only locally and are deleted as soon as the app is closed.
