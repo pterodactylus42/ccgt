@@ -16,6 +16,7 @@ data class TunerUiState(
     val referenceA4Hz: Double = TuningTarget.DEFAULT_REFERENCE_A4_HZ,
     val tuning: TuningState? = null,
     val detectedFrequencyHz: Double? = null,
+    val audioFrameRate: Float? = null,
     val pitchHistory: List<PitchSample> = emptyList(),
     val spectralProfiles: List<SpectralProfile> = emptyList(),
     val selectedSpectrumFrequencyHz: Double? = null,

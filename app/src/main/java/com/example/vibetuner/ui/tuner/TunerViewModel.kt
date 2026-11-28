@@ -36,6 +36,7 @@ class TunerViewModel(
     private var userPaused = false
     private var lastReading: PitchReading? = null
     private var tuningTarget = TuningTarget()
+    private val audioFrameRateMeter = AudioFrameRateMeter()
 
     init {
         viewModelScope.launch {
@@ -72,11 +73,13 @@ class TunerViewModel(
             pitchSource.readings
                 .catch { throwable -> handleAudioError(throwable) }
                 .collect { reading ->
+                    val timestampNanos = System.nanoTime()
+                    val audioFrameRate = audioFrameRateMeter.record(timestampNanos)
                     lastReading = reading
                     val tuning = reading?.let { value -> evaluate(value) }
                     val sample = if (reading != null && tuning != null) {
                         PitchSample(
-                            timestampNanos = System.nanoTime(),
+                            timestampNanos = timestampNanos,
                             frequencyHz = reading.frequencyHz,
                             cents = tuning.cents,
                             confidence = tuning.confidence
@@ -88,6 +91,7 @@ class TunerViewModel(
                         state.copy(
                             tuning = tuning,
                             detectedFrequencyHz = reading?.frequencyHz,
+                            audioFrameRate = audioFrameRate,
                             pitchHistory = if (sample != null) {
                                 state.pitchHistory.plus(sample).takeLast(MAX_PITCH_HISTORY)
                             } else {
@@ -190,6 +194,7 @@ class TunerViewModel(
         if (_uiState.value.permission != MicrophonePermission.GRANTED) return
         if (_uiState.value.isListening) return
 
+        audioFrameRateMeter.reset()
         val focusGranted = audioFocusController.requestFocus(::handleAudioFocusChange)
         if (!focusGranted) {
             _uiState.update {
@@ -198,6 +203,7 @@ class TunerViewModel(
                     isPaused = true,
                     tuning = null,
                     detectedFrequencyHz = null,
+                    audioFrameRate = null,
                     pitchHistory = emptyList(),
                     errorMessage = "Audio focus is unavailable. Stop other audio and try again."
                 )
@@ -216,6 +222,7 @@ class TunerViewModel(
                 isPaused = false,
                 tuning = null,
                 detectedFrequencyHz = null,
+                audioFrameRate = null,
                 pitchHistory = emptyList(),
                 errorMessage = null
             )
@@ -223,6 +230,7 @@ class TunerViewModel(
     }
 
     private fun stopListening(abandonFocus: Boolean, paused: Boolean) {
+        audioFrameRateMeter.reset()
         runCatching { pitchSource.stop() }
         lastReading = null
         if (abandonFocus) {
@@ -234,6 +242,7 @@ class TunerViewModel(
                 isPaused = paused,
                 tuning = null,
                 detectedFrequencyHz = null,
+                audioFrameRate = null,
                 pitchHistory = emptyList()
             )
         }
@@ -360,6 +369,7 @@ class TunerViewModel(
     }
 
     private fun handleAudioError(throwable: Throwable) {
+        audioFrameRateMeter.reset()
         runCatching { pitchSource.stop() }
         audioFocusController.abandonFocus()
         lastReading = null
@@ -375,6 +385,7 @@ class TunerViewModel(
                 isPaused = true,
                 tuning = null,
                 detectedFrequencyHz = null,
+                audioFrameRate = null,
                 pitchHistory = emptyList(),
                 errorMessage = throwable.message
                     ?.takeIf { message -> message.isNotBlank() }

@@ -192,6 +192,13 @@ private fun TuningContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        state.audioFrameRate?.let { frameRate ->
+            Text(
+                text = stringResource(R.string.audio_frame_rate, frameRate.roundToInt()),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
 
         state.errorMessage?.let { message ->
             Spacer(Modifier.height(16.dp))
@@ -437,6 +444,7 @@ private fun TunerScreenPreview() {
                     confidence = 0.91f
                 ),
                 detectedFrequencyHz = 440.6,
+                audioFrameRate = 46.9f,
                 isListening = true
             ),
             onEvent = {},

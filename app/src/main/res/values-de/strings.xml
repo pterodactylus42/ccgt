@@ -2,6 +2,7 @@
     <string name="reference_frequency_button">A4 %1$s Hz</string>
     <string name="cents_value">%1$s Cent</string>
     <string name="frequency_value">%1$s Hz</string>
+    <string name="audio_frame_rate">Audio %1$d fps</string>
     <string name="value_unknown">--</string>
     <string name="cents_negative_max">\u221250</string>
     <string name="cents_center">0</string>
