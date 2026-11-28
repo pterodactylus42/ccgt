@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.vibetuner"
+    namespace = "de.fff.ccgt"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.vibetuner"
+        applicationId = "de.fff.ccgt"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
