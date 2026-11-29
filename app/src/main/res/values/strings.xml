@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">CCGT</string>
+    <string name="app_name" translatable="false">CCGT</string>
 
     <string name="reference_frequency_button">A4 %1$s Hz</string>
     <string name="cents_value">%1$s cents</string>

@@ -83,7 +83,6 @@ class AudioRecordSource(
         }
     }
 
-    @SuppressLint("MissingPermission")
     private fun openAudioRecord(): Pair<AudioRecord, Int> {
         for (sampleRateHz in profile.sampleRatesHz) {
             val minBufferSize = AudioRecord.getMinBufferSize(
@@ -106,6 +105,7 @@ class AudioRecordSource(
                 .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
                 .build()
 
+            @SuppressLint("MissingPermission")
             val record = runCatching {
                 AudioRecord.Builder()
                     .setAudioSource(MediaRecorder.AudioSource.MIC)
