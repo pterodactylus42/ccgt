@@ -83,6 +83,7 @@ class AudioRecordSource(
         }
     }
 
+    @SuppressLint("MissingPermission")
     private fun openAudioRecord(): Pair<AudioRecord, Int> {
         for (sampleRateHz in profile.sampleRatesHz) {
             val minBufferSize = AudioRecord.getMinBufferSize(
