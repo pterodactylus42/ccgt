@@ -87,7 +87,7 @@ class DeepFilterNetNoiseFilter(
 
     companion object {
         const val SAMPLE_RATE_HZ = 48_000
-        const val DEFAULT_ATTENUATION_LIMIT_DB = 30f
+        const val DEFAULT_ATTENUATION_LIMIT_DB = 10f
         private const val BYTES_PER_SAMPLE = 2
         private const val PCM_16BIT_SCALE = 32_768f
         private const val PCM_16BIT_MAX = 32_767f
