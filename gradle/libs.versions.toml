@@ -10,8 +10,10 @@ kotlin = "2.2.10"
 composeBom = "2026.02.01"
 coroutines = "1.10.2"
 datastore = "1.1.7"
+androidDeepFilterNet = "0.0.8"
 
 [libraries]
+android-deepfilternet = { group = "io.github.kaleyravideo", name = "android-deepfilternet", version.ref = "androidDeepFilterNet" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }

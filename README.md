@@ -15,10 +15,11 @@
 
 ## 🔧 Technical Details
 
-Instead of relying solely on standard FFT (Fast Fourier Transform) methods, this tuner utilizes the highly accurate **YIN pitch detection algorithm**. Moreover profiles of the users instrument are learned and used for reconstruction of noisy samples.
+Instead of relying solely on standard FFT (Fast Fourier Transform) methods, this tuner utilizes the highly accurate **YIN pitch detection algorithm**. Before pitch detection, microphone audio is captured at 48 kHz and denoised with **DeepFilterNet** via the AndroidDeepFilterNet library (other capture rates fall back to unfiltered audio). Moreover profiles of the users instrument are learned and used for reconstruction of noisy samples.
 
 ### 🙏 Credits & Acknowledgments
 * **Bjørn Roche:** This tuner originated from some of his early works, which inspired the initial journey into coding audio processing.
+* **DeepFilterNet / AndroidDeepFilterNet:** Neural noise suppression used to clean incoming audio before pitch detection.
 
 ## 🛠️ Build and Install
 
