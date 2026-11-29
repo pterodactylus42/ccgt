@@ -10,9 +10,13 @@ import de.fff.ccgt.audio.spectral.SpectralProfile
 import de.fff.ccgt.audio.spectral.SpectralProfiler
 import de.fff.ccgt.settings.SettingsRepository
 import de.fff.ccgt.settings.TunerViewMode
+import de.fff.ccgt.domain.model.NoiseAttenuation
 import de.fff.ccgt.domain.model.PitchReading
 import de.fff.ccgt.domain.model.TuningTarget
 import de.fff.ccgt.domain.tuning.TuningEvaluator
+import de.fff.ccgt.domain.tuning.TuningStabilizer
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,6 +41,8 @@ class TunerViewModel(
     private var lastReading: PitchReading? = null
     private var tuningTarget = TuningTarget()
     private val audioFrameRateMeter = AudioFrameRateMeter()
+    private val tuningStabilizer = TuningStabilizer(tuningEvaluator)
+    private var noiseRepairFeedbackJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -64,6 +70,14 @@ class TunerViewModel(
         }
 
         viewModelScope.launch {
+            settingsRepository.noiseAttenuationPercent
+                .catch { emit(NoiseAttenuation.DEFAULT_PERCENT) }
+                .collect { percent ->
+                    applyNoiseAttenuation(percent, persist = false)
+                }
+        }
+
+        viewModelScope.launch {
             spectralProfiler.collectedProfiles.collect { profiles ->
                 applySpectralProfiles(profiles)
             }
@@ -76,8 +90,11 @@ class TunerViewModel(
                     val timestampNanos = System.nanoTime()
                     val audioFrameRate = audioFrameRateMeter.record(timestampNanos)
                     lastReading = reading
-                    val tuning = reading?.let { value -> evaluate(value) }
-                    val sample = if (reading != null && tuning != null) {
+                    if (reading?.isRepaired == true) {
+                        showNoiseRepairFeedback()
+                    }
+                    val tuning = tuningStabilizer.stabilize(reading, tuningTarget, timestampNanos)
+                    val sample = if (reading != null && tuning != null && !tuning.isHeld) {
                         PitchSample(
                             timestampNanos = timestampNanos,
                             frequencyHz = reading.frequencyHz,
@@ -90,7 +107,11 @@ class TunerViewModel(
                     _uiState.update { state ->
                         state.copy(
                             tuning = tuning,
-                            detectedFrequencyHz = reading?.frequencyHz,
+                            detectedFrequencyHz = when {
+                                tuning == null -> null
+                                tuning.isHeld -> state.detectedFrequencyHz
+                                else -> reading?.frequencyHz
+                            },
                             audioFrameRate = audioFrameRate,
                             pitchHistory = if (sample != null) {
                                 state.pitchHistory.plus(sample).takeLast(MAX_PITCH_HISTORY)
@@ -114,6 +135,8 @@ class TunerViewModel(
             TunerUiEvent.DismissSettings -> _uiState.update { it.copy(isSettingsOpen = false) }
             is TunerUiEvent.ReferenceFrequencyChanged ->
                 applyReference(event.referenceA4Hz, persist = true)
+            is TunerUiEvent.NoiseAttenuationChanged ->
+                applyNoiseAttenuation(event.percent, persist = true)
             is TunerUiEvent.ViewModeChanged -> applyViewMode(event.viewMode, persist = true)
             is TunerUiEvent.SpectrumFrequencySelected ->
                 selectSpectrumFrequency(event.frequencyHz)
@@ -176,6 +199,21 @@ class TunerViewModel(
         super.onCleared()
     }
 
+    private fun showNoiseRepairFeedback() {
+        noiseRepairFeedbackJob?.cancel()
+        noiseRepairFeedbackJob = viewModelScope.launch {
+            _uiState.update { it.copy(isNoiseRepairFeedbackVisible = true) }
+            delay(NOISE_REPAIR_FEEDBACK_DURATION_MS)
+            _uiState.update { it.copy(isNoiseRepairFeedbackVisible = false) }
+            noiseRepairFeedbackJob = null
+        }
+    }
+
+    private fun cancelNoiseRepairFeedback() {
+        noiseRepairFeedbackJob?.cancel()
+        noiseRepairFeedbackJob = null
+    }
+
     private fun toggleListening() {
         if (_uiState.value.permission != MicrophonePermission.GRANTED) return
 
@@ -195,6 +233,8 @@ class TunerViewModel(
         if (_uiState.value.isListening) return
 
         audioFrameRateMeter.reset()
+        cancelNoiseRepairFeedback()
+        tuningStabilizer.reset()
         val focusGranted = audioFocusController.requestFocus(::handleAudioFocusChange)
         if (!focusGranted) {
             _uiState.update {
@@ -205,6 +245,7 @@ class TunerViewModel(
                     detectedFrequencyHz = null,
                     audioFrameRate = null,
                     pitchHistory = emptyList(),
+                    isNoiseRepairFeedbackVisible = false,
                     errorMessage = "Audio focus is unavailable. Stop other audio and try again."
                 )
             }
@@ -224,6 +265,7 @@ class TunerViewModel(
                 detectedFrequencyHz = null,
                 audioFrameRate = null,
                 pitchHistory = emptyList(),
+                isNoiseRepairFeedbackVisible = false,
                 errorMessage = null
             )
         }
@@ -231,6 +273,8 @@ class TunerViewModel(
 
     private fun stopListening(abandonFocus: Boolean, paused: Boolean) {
         audioFrameRateMeter.reset()
+        cancelNoiseRepairFeedback()
+        tuningStabilizer.reset()
         runCatching { pitchSource.stop() }
         lastReading = null
         if (abandonFocus) {
@@ -243,7 +287,8 @@ class TunerViewModel(
                 tuning = null,
                 detectedFrequencyHz = null,
                 audioFrameRate = null,
-                pitchHistory = emptyList()
+                pitchHistory = emptyList(),
+                isNoiseRepairFeedbackVisible = false
             )
         }
     }
@@ -270,7 +315,10 @@ class TunerViewModel(
     private fun applyReference(referenceA4Hz: Double, persist: Boolean) {
         val target = runCatching { TuningTarget(referenceA4Hz) }.getOrNull() ?: return
         tuningTarget = target
-        val tuning = lastReading?.let { reading -> evaluate(reading) }
+        tuningStabilizer.reset()
+        val tuning = lastReading?.let { reading ->
+            tuningStabilizer.stabilize(reading, target, System.nanoTime())
+        }
 
         _uiState.update { state ->
             state.copy(
@@ -352,6 +400,20 @@ class TunerViewModel(
         }
     }
 
+    private fun applyNoiseAttenuation(percent: Float, persist: Boolean) {
+        val sanitized = NoiseAttenuation.sanitize(percent)
+        _uiState.update { state ->
+            state.copy(noiseAttenuationPercent = sanitized)
+        }
+        runCatching { pitchSource.setNoiseAttenuationPercent(sanitized) }
+
+        if (persist) {
+            viewModelScope.launch {
+                runCatching { settingsRepository.setNoiseAttenuationPercent(sanitized) }
+            }
+        }
+    }
+
     private fun evaluate(reading: PitchReading) = runCatching {
         tuningEvaluator.evaluate(reading, tuningTarget)
     }.getOrNull()
@@ -370,6 +432,8 @@ class TunerViewModel(
 
     private fun handleAudioError(throwable: Throwable) {
         audioFrameRateMeter.reset()
+        cancelNoiseRepairFeedback()
+        tuningStabilizer.reset()
         runCatching { pitchSource.stop() }
         audioFocusController.abandonFocus()
         lastReading = null
@@ -387,6 +451,7 @@ class TunerViewModel(
                 detectedFrequencyHz = null,
                 audioFrameRate = null,
                 pitchHistory = emptyList(),
+                isNoiseRepairFeedbackVisible = false,
                 errorMessage = throwable.message
                     ?.takeIf { message -> message.isNotBlank() }
                     ?: "Microphone input failed."
@@ -396,6 +461,7 @@ class TunerViewModel(
 
     companion object {
         const val MAX_PITCH_HISTORY = 64
+        private const val NOISE_REPAIR_FEEDBACK_DURATION_MS = 1_200L
 
         fun factory(
             pitchSource: PitchSource,

@@ -7,8 +7,10 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import de.fff.ccgt.domain.model.NoiseAttenuation
 import de.fff.ccgt.domain.model.TuningTarget
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
@@ -51,6 +53,15 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
             preferences[KEEP_SCREEN_ON] ?: false
         }
 
+    override val noiseAttenuationPercent: Flow<Float> = preferences
+        .map { preferences ->
+            NoiseAttenuation.sanitize(
+                preferences[NOISE_ATTENUATION_PERCENT]
+                    ?: preferences[LEGACY_NOISE_ATTENUATION_KEY]
+                    ?: NoiseAttenuation.DEFAULT_PERCENT
+            )
+        }
+
     override suspend fun setReferenceA4Hz(referenceA4Hz: Double) {
         val validReference = TuningTarget(referenceA4Hz).referenceA4Hz
         dataStore.edit { preferences ->
@@ -70,9 +81,17 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
         }
     }
 
+    override suspend fun setNoiseAttenuationPercent(percent: Float) {
+        dataStore.edit { preferences ->
+            preferences[NOISE_ATTENUATION_PERCENT] = NoiseAttenuation.sanitize(percent)
+        }
+    }
+
     private companion object {
         val REFERENCE_A4_HZ = doublePreferencesKey("reference_a4_hz")
         val VIEW_MODE = stringPreferencesKey("tuner_view_mode")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
+        val NOISE_ATTENUATION_PERCENT = floatPreferencesKey("noise_attenuation_percent")
+        val LEGACY_NOISE_ATTENUATION_KEY = floatPreferencesKey("noise_attenuation_db")
     }
 }

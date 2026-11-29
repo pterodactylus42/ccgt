@@ -11,6 +11,8 @@ sealed interface TunerUiEvent {
 
     data class ReferenceFrequencyChanged(val referenceA4Hz: Double) : TunerUiEvent
 
+    data class NoiseAttenuationChanged(val percent: Float) : TunerUiEvent
+
     data class ViewModeChanged(val viewMode: TunerViewMode) : TunerUiEvent
 
     data class SpectrumFrequencySelected(val frequencyHz: Double) : TunerUiEvent

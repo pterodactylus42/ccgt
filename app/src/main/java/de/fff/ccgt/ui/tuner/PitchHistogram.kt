@@ -148,7 +148,7 @@ fun PitchHistogram(
 
                         else -> errorColor
                     }
-                    val x = xForCents(sample.cents.toFloat())
+                    val x = xForCents(displayCents(sample.cents).toFloat())
                     drawRoundRect(
                         color = color.copy(alpha = alpha.coerceIn(0.05f, 1f)),
                         topLeft = Offset(x - barWidth / 2f, centerY - barHeight / 2f),

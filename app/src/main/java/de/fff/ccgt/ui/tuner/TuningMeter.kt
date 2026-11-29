@@ -1,7 +1,7 @@
 package de.fff.ccgt.ui.tuner
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,10 +37,15 @@ fun TuningMeter(
     modifier: Modifier = Modifier,
     detectedFrequencyHz: Double? = null
 ) {
-    val cents = tuning?.cents?.coerceIn(-50.0, 50.0)?.toFloat() ?: 0f
+    val cents = tuning
+        ?.let { state -> displayCents(state.cents).coerceIn(-50.0, 50.0).toFloat() }
+        ?: 0f
     val needleCents = animateFloatAsState(
         targetValue = cents,
-        animationSpec = tween(durationMillis = 120),
+        animationSpec = spring(
+            dampingRatio = NEEDLE_DAMPING_RATIO,
+            stiffness = NEEDLE_STIFFNESS
+        ),
         label = "tuningNeedle"
     ).value
 
@@ -208,3 +213,5 @@ private fun tuningStatusLabel(status: TuningStatus): String = when (status) {
 }
 
 private const val LOW_CONFIDENCE_THRESHOLD = 0.8f
+private const val NEEDLE_DAMPING_RATIO = 1f
+private const val NEEDLE_STIFFNESS = 400f

@@ -1,6 +1,7 @@
 package de.fff.ccgt.audio.noise
 
 import com.kaleyra.noise_filter.DeepFilterNet
+import de.fff.ccgt.domain.model.NoiseAttenuation
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -82,6 +83,34 @@ class DeepFilterNetNoiseFilterTest {
     }
 
     @Test
+    fun appliesAttenuationLimitAfterModelLoads() {
+        val engine = FakeDeepFilterNet(reportedFrameLength = -1L)
+        val filter = DeepFilterNetNoiseFilter(engine, 48_000)
+
+        filter.setAttenuationLimitPercent(15f)
+        assertTrue(engine.attenuationUpdates.isEmpty())
+
+        engine.markLoaded()
+        filter.process(FloatArray(480) { 0.1f })
+
+        assertEquals(listOf(15f), engine.attenuationUpdates)
+    }
+
+    @Test
+    fun appliesAttenuationLimitImmediatelyWhenModelIsLoaded() {
+        val engine = FakeDeepFilterNet()
+        val filter = DeepFilterNetNoiseFilter(engine, 48_000)
+
+        filter.process(FloatArray(480) { 0.1f })
+        filter.setAttenuationLimitPercent(25f)
+
+        assertEquals(
+            listOf(NoiseAttenuation.DEFAULT_PERCENT, 25f),
+            engine.attenuationUpdates
+        )
+    }
+
+    @Test
     fun resetDropsBufferedSamples() {
         val engine = FakeDeepFilterNet()
         val filter = DeepFilterNetNoiseFilter(engine, 48_000)
@@ -131,12 +160,17 @@ class DeepFilterNetNoiseFilterTest {
             private set
         var processCalls = 0
             private set
+        val attenuationUpdates = mutableListOf<Float>()
         private var loadedCallback: ((DeepFilterNet) -> Unit)? = null
 
         override val frameLength: Long
             get() = reportedFrameLength
 
-        override fun setAttenuationLimit(thresholdDb: Float): Boolean = true
+        override fun setAttenuationLimit(thresholdDb: Float): Boolean {
+            if (reportedFrameLength <= 0) return false
+            attenuationUpdates += thresholdDb
+            return true
+        }
 
         override fun setPostFilterBeta(beta: Float): Boolean = true
 

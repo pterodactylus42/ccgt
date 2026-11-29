@@ -1,4 +1,5 @@
 <resources>
+    <string name="tuning_fork_logo">Stimmgabel</string>
     <string name="reference_frequency_button">A4 %1$s Hz</string>
     <string name="cents_value">%1$s Cent</string>
     <string name="frequency_value">%1$s Hz</string>
@@ -15,6 +16,7 @@
     <string name="status_paused">Pausiert</string>
     <string name="status_ready">Bereit</string>
     <string name="low_signal">Schwaches Signal</string>
+    <string name="noise_repaired">Aus gelerntem Profil korrigiert</string>
     <string name="play_note_hint">Spiele jeweils einen Ton in der Nähe des Mikrofons.</string>
 
     <string name="action_start">Starten</string>
@@ -85,6 +87,9 @@
     <string name="settings_reference_pitch_body">Stelle die Frequenz von A4 ein. Orchester verwenden häufig 440 Hz oder 442 Hz.</string>
     <string name="reference_a4_value">A4 = %1$d Hz</string>
     <string name="reference_range">Bereich %1$d\u2013%2$d Hz</string>
+    <string name="settings_noise_attenuation">Geräuschdämpfung</string>
+    <string name="settings_noise_attenuation_body">Höhere Werte entfernen mehr Hintergrundgeräusche, können aber den Klang des Instruments verfärben. Niedrigere Werte erhalten mehr natürliche Details.</string>
+    <string name="noise_attenuation_value">%1$d%%</string>
     <string name="settings_spectra">Spektren</string>
     <string name="settings_spectra_body">Gesammelte Spektren werden für die Spektrenansicht verwendet. Setze sie zurück, um neu zu beginnen.</string>
     <string name="action_reset_spectra">Gesammelte Spektren zurücksetzen</string>

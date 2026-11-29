@@ -10,4 +10,6 @@ interface PitchSource {
     fun start()
 
     fun stop()
+
+    fun setNoiseAttenuationPercent(percent: Float) {}
 }

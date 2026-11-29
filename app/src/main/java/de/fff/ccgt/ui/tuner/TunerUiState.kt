@@ -2,6 +2,7 @@ package de.fff.ccgt.ui.tuner
 
 import de.fff.ccgt.audio.spectral.SpectralProfile
 import de.fff.ccgt.settings.TunerViewMode
+import de.fff.ccgt.domain.model.NoiseAttenuation
 import de.fff.ccgt.domain.model.TuningState
 import de.fff.ccgt.domain.model.TuningTarget
 
@@ -14,6 +15,7 @@ enum class MicrophonePermission {
 data class TunerUiState(
     val permission: MicrophonePermission = MicrophonePermission.UNKNOWN,
     val referenceA4Hz: Double = TuningTarget.DEFAULT_REFERENCE_A4_HZ,
+    val noiseAttenuationPercent: Float = NoiseAttenuation.DEFAULT_PERCENT,
     val tuning: TuningState? = null,
     val detectedFrequencyHz: Double? = null,
     val audioFrameRate: Float? = null,
@@ -27,6 +29,7 @@ data class TunerUiState(
     val isListening: Boolean = false,
     val isPaused: Boolean = false,
     val isSettingsOpen: Boolean = false,
+    val isNoiseRepairFeedbackVisible: Boolean = false,
     val errorMessage: String? = null
 ) {
     val isPermissionGranted: Boolean

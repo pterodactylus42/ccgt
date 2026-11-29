@@ -191,6 +191,27 @@ class AudioEngineTest {
         collector.cancel()
     }
 
+    @Test
+    fun appliesNoiseAttenuationPercentToActiveAndFutureFilters() {
+        val source = FakeAudioSource()
+        val filter = TrackingNoiseFilter()
+        val engine = AudioEngine(
+            audioSourceFactory = { source },
+            noiseFilterFactory = { filter }
+        )
+
+        engine.setNoiseAttenuationPercent(15f)
+        engine.start()
+        feed(source, TestSignals.silence(chunkSize))
+
+        assertEquals(listOf(15f), filter.attenuationPercents)
+
+        engine.setNoiseAttenuationPercent(25f)
+
+        assertEquals(listOf(15f, 25f), filter.attenuationPercents)
+        engine.stop()
+    }
+
     private fun feed(source: FakeAudioSource, samples: FloatArray) {
         var offset = 0
         while (offset + chunkSize <= samples.size) {
@@ -215,8 +236,13 @@ class AudioEngineTest {
     private class TrackingNoiseFilter : NoiseFilter {
         var resetCalls = 0
             private set
+        val attenuationPercents = mutableListOf<Float>()
 
         override fun process(samples: FloatArray): FloatArray = samples
+
+        override fun setAttenuationLimitPercent(percent: Float) {
+            attenuationPercents += percent
+        }
 
         override fun reset() {
             resetCalls++

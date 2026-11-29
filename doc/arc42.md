@@ -142,7 +142,7 @@ The following features and characteristics are explicitly out of scope for the f
 
 #### Resources and Performance
 - **CPU and battery consumption:** Continuous audio capture and digital signal processing (DSP) are computationally intensive. Algorithms must be highly optimized to avoid excessive battery drain.
-- **Storage footprint:** The app should keep a lean installation size (APK/AAB), since no large external assets or ML models are strictly required.
+- **Storage footprint:** The app should keep a lean installation size (APK/AAB). The current Android build bundles the DeepFilterNet model and native libraries for on-device noise suppression; the audio pipeline design and its size implications are documented in [audioPipeline.md](audioPipeline.md).
 
 #### Offline-First
 - **No network dependency:** Core functionality must not require an active internet connection.
@@ -390,47 +390,9 @@ The overall system "Tuner App" is divided into five central building blocks refl
 
 ### 5.2 Detailing the Most Important Building Blocks (Level 2)
 
-#### Building Block 1: Audio Engine
+#### Building Block 1: Audio Engine (Audio Pipeline)
 
-The audio engine is the technical heart of the app. It encapsulates the entire process from the raw hardware interface to the detected frequency.
-
-**Internal view (whitebox):**
-
-```text
-+-------------------------------------------------------------------+
-|                           Audio Engine                            |
-|                                                                   |
-|  +--------------+   +-------------+   +----------------------+    |
-|  | AudioCapture |-->| AudioBuffer |-->| SignalPreprocessor   |    |
-|  | (Hardware)   |   | (Ringbuffer)|   | (Filter, Windowing)  |    |
-|  +--------------+   +-------------+   +----------+-----------+    |
-|                                                  |                |
-|                                                  v                |
-|                                        +--------------------+     |
-|                                        |   PitchDetector    |     |
-|                                        | (Autocorr. / YIN)  |     |
-|                                        +---------+----------+     |
-|                                                  |                |
-|                                                  v                |
-|                                        +--------------------+     |
-|                                        |   PitchSmoother    |     |
-|                                        | (Median, Hysteresis)|    |
-|                                        +---------+----------+     |
-+--------------------------------------------------|----------------+
-                                                   v
-                       Flow<PitchResult(frequency, confidence)>
-```
-
-**Responsibilities of sub-components:**
-1. **AudioCapture:** Configures the Android `AudioRecord` object. Queries the device's native sample rate and buffer size.
-2. **AudioBuffer:** Manages the ring buffer to continuously receive audio data (e.g., short arrays) without dropouts.
-3. **SignalPreprocessor:** Applies optional filters (e.g., a high-pass filter to remove low-frequency noise, or windowing functions such as a Hann window).
-4. **PitchDetector:** Executes the actual frequency estimation algorithm (e.g., autocorrelation or YIN). Returns a raw frequency and a confidence value.
-5. **PitchSmoother:** Smooths the raw data. A single outlier must not cause the needle to swing wildly. Uses, e.g., median filters or moving averages.
-
-**Interfaces:**
-- *Input:* Start/stop commands from the ViewModel; configuration (sample rate) from domain/hardware.
-- *Output:* A reactive `Kotlin Flow` (or `Channel`) emitting `PitchResult` objects.
+The audio engine captures microphone audio, applies DeepFilterNet noise suppression when 48 kHz capture is available, and runs the YIN-based audio analysis pipeline before forwarding pitch readings to the ViewModel. The detailed audio pipeline design, including the signal contract, attenuation setting, fallback behavior, and threading model, is documented in [audioPipeline.md](audioPipeline.md).
 
 #### Building Block 2: Domain (Tuning & Logic)
 
@@ -500,35 +462,7 @@ User        MainActivity     TunerViewModel    PermissionMgr    AudioEngine   Se
 
 ### 6.2 Scenario 2: The Tuning Process (Real-Time Audio Pipeline)
 
-This is the **core scenario** of the app. It describes the continuous path of an audio signal from the microphone to the rendered needle. It runs dozens of times per second while tuning.
-
-```text
-Instrument  AudioEngine   Preprocessor  PitchDetector  Smoother   Domain    ViewModel   UI (Compose)
-    |            |             |             |            |         |           |            |
-    |--sound---->|             |             |            |         |           |            |
-    |            |--frame----->|             |            |         |           |            |
-    |            |             |--filtered-->|            |         |           |            |
-    |            |             |             |--raw freq->|         |           |            |
-    |            |             |             |            |--Pitch->|           |            |
-    |            |             |             |            |         |--note/cents->|         |
-    |            |             |             |            |         |<--TuningState-|         |
-    |            |             |             |            |         |           |--StateFlow->|
-    |            |             |             |            |         |           |            |--render()
-```
-
-**Steps:**
-1. The instrument produces a sound wave digitized by the hardware microphone.
-2. The audio frame (e.g., 2048 samples) is passed from the buffer to the `Preprocessor`.
-3. The `Preprocessor` filters the signal (high-pass, noise reduction) and forwards it to the `PitchDetector`.
-4. The `PitchDetector` estimates the raw frequency (e.g., 440.3 Hz) and returns a confidence value.
-5. The `Smoother` smooths the value to avoid jumps (e.g., median filter over the last 5 frames).
-6. The smoothed frequency is passed to the `Domain`.
-7. The `Domain` computes the nearest note (e.g., A4) and the deviation in cents (e.g., +1.2 cents).
-8. The `ViewModel` maps the result into an immutable `TuningState`.
-9. The `TuningState` is emitted to the UI via `StateFlow`.
-10. The UI renders the new needle position and note.
-
-> **Important:** Steps 2–5 run on a dedicated **audio thread**. Steps 6–10 are dispatched to the main thread via Kotlin coroutines to trigger UI updates.
+The real-time path from microphone capture to pitch reading, including DeepFilterNet noise suppression and YIN-based pitch analysis, is documented in [audioPipeline.md](audioPipeline.md).
 
 ### 6.3 Scenario 3: Audio Interruption (Audio Focus Loss)
 
@@ -684,7 +618,7 @@ The system requires no external infrastructure at runtime. The only "infrastruct
 | Software building block | Required hardware resource | Purpose / requirement |
 |---|---|---|
 | **Audio Engine** | Microphone | Capturing analog sound waves as digital PCM data. |
-| **Audio Engine (DSP)** | CPU (possibly DSP core) | Real-time pitch detection computation (e.g., autocorrelation). Requires short computation times to keep latency low. |
+| **Audio Engine (DSP)** | CPU (possibly DSP core) | Executes the audio pipeline, including DeepFilterNet noise suppression and pitch detection; see [audioPipeline.md](audioPipeline.md). Requires short computation times to keep latency low. |
 | **Audio Buffer** | RAM | Temporary storage of audio frames (e.g., ring buffer of a few kilobytes). |
 | **UI (Jetpack Compose)** | GPU & display | Smooth rendering of needle/strobe animation (Canvas drawing) at high frame rate (60 Hz). |
 | **Settings / Domain** | Flash storage (internal) | Persistent, secure storage of configuration (A4 reference) via DataStore. |
@@ -719,14 +653,9 @@ Deliberately omitting a backend in version 1 has major effects on the deployment
 
 Cross-cutting concepts are principles and rules that affect multiple or all building blocks of the architecture. For a native Android audio app focused on real-time processing and UX, the following concepts are essential.
 
-### 8.1 Audio Signal Processing (DSP) and Pitch Detection
+### 8.1 Audio Signal Processing and Noise Filtering
 
-The heart of the app is converting analog sound waves into digital notes. This requires specific mathematical and signal-processing concepts.
-
-- **Sampling and buffering:** The microphone delivers continuous PCM (Pulse Code Modulation) data. A ring buffer passes audio data to the algorithm in fixed blocks (frames, e.g., 2048 or 4096 samples) without dropouts.
-- **Windowing:** Before frequency analysis, a window function (e.g., Hann or Hamming window) is applied to each audio frame. This prevents spectral leakage at the edges of audio blocks.
-- **Algorithm choice:** For monophonic instruments (such as guitar strings or voice), time-domain algorithms such as **autocorrelation** or the **YIN algorithm** are better suited than pure FFT (Fast Fourier Transform) approaches, since they provide higher resolution at low frequencies.
-- **Smoothing & tracking:** Raw pitch detection data often jitters. A moving median filter or hysteresis logic keeps the UI needle steady when the tone is stable, while still reacting quickly when the string is plucked again.
+DeepFilterNet neural noise suppression, preprocessing, framing/windowing, YIN pitch detection, and spectral analysis are part of the audio pipeline and are documented in [audioPipeline.md](audioPipeline.md). This chapter does not duplicate the pipeline design.
 
 ### 8.2 Concurrency and Threading
 
@@ -1028,6 +957,7 @@ This glossary defines the key terms used in this architecture documentation and 
 | **Clean Architecture** | An architectural principle dividing the application into layers (presentation, domain, data) where inner layers must not depend on outer layers. |
 | **Confidence** | A value between 0 and 1 indicating how certain the pitch detection algorithm is about the detected frequency. |
 | **DataStore** | The modern Android library for asynchronous storage of key-value pairs or typed objects (Protobuf). Replacement for SharedPreferences. |
+| **DeepFilterNet** | Neural noise-suppression model used on the 48 kHz audio path before pitch analysis; see [audioPipeline.md](audioPipeline.md). |
 | **DSP (Digital Signal Processing)** | Digital signal processing: mathematical manipulation of audio signals (e.g., filtering, windowing, frequency analysis). |
 | **FFT (Fast Fourier Transform)** | An algorithm decomposing a time-based audio signal into its frequency components. Often less precise than time-domain methods for low notes. |
 | **Frame** | A single block of audio samples (e.g., 2048 samples) passed as a unit to the pitch detection algorithm. |
@@ -1063,7 +993,7 @@ This glossary defines the key terms used in this architecture documentation and 
 
 Two things I adjusted or flagged rather than silently translating:
 
-1. **Diagrams redrawn.** The business context diagram (Chapter 3) and the audio engine whitebox (Chapter 5) were structurally broken in the earlier drafts — arrows pointed in illogical directions and box borders did not close. Both are now logically consistent and render cleanly in monospace.
+1. **Business context diagram redrawn.** The business context diagram (Chapter 3) was structurally broken in the earlier drafts; it is now logically consistent and renders cleanly in monospace. The detailed audio engine whitebox has been moved to [audioPipeline.md](audioPipeline.md).
 
 2. **One genuine contradiction flagged.** ADR-004 accepts "YIN or autocorrelation," while Technical Debt 1 states you are deliberately shipping autocorrelation *instead of* YIN. I kept both faithfully but added a cross-reference note and a new **Section 11.3 Open Points** table so the inconsistency is tracked rather than buried. You should decide which algorithm actually ships in V1 and then sharpen ADR-004 accordingly.
 

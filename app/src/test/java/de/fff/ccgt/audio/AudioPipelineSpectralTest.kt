@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -58,6 +59,7 @@ class AudioPipelineSpectralTest {
         assertEquals(1, filter.invocations)
         assertEquals(0.92f, readings.last().confidence, 0.0f)
         assertEquals(440.5, readings.last().frequencyHz, 0.0)
+        assertTrue(readings.last().isRepaired)
     }
 
     @Test
@@ -82,6 +84,7 @@ class AudioPipelineSpectralTest {
         assertEquals(1, filter.invocations)
         assertEquals(0.78f, readings.last().confidence, 0.0f)
         assertEquals(440.0, readings.last().frequencyHz, 0.0)
+        assertFalse(readings.last().isRepaired)
     }
 
     @Test
@@ -105,6 +108,7 @@ class AudioPipelineSpectralTest {
         assertEquals(1, filter.invocations)
         assertEquals(0.78f, readings.last().confidence, 0.0f)
         assertEquals(440.0, readings.last().frequencyHz, 0.0)
+        assertFalse(readings.last().isRepaired)
     }
 
     @Test
@@ -125,6 +129,7 @@ class AudioPipelineSpectralTest {
         assertEquals(0, filter.invocations)
         assertTrue(profiler.recorded.isEmpty())
         assertEquals(0.78f, readings.single().confidence, 0.0f)
+        assertFalse(readings.single().isRepaired)
     }
 
     @Test

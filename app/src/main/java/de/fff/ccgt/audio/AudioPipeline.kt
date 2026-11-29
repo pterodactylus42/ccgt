@@ -29,7 +29,8 @@ class AudioPipeline(
     private val frame = FloatArray(frameSize)
     private val analysisBuffer = FloatArray(frameSize)
     private var filledSamples = 0
-    private var consecutiveSilenceFrames = 0
+    private var nextFrameTimestampNanos = 0L
+    private val hopDurationNanos = hopSize * NANOS_PER_SECOND / sampleRateHz
 
     fun process(samples: FloatArray): List<PitchReading?> {
         if (samples.isEmpty()) return emptyList()
@@ -57,54 +58,54 @@ class AudioPipeline(
 
     fun reset() {
         filledSamples = 0
-        consecutiveSilenceFrames = 0
+        nextFrameTimestampNanos = 0L
         smoother.reset()
         preprocessor.reset()
     }
 
     private fun analyzeFrame(): PitchReading? {
+        val timestampNanos = nextFrameTimestampNanos
+        nextFrameTimestampNanos += hopDurationNanos
+
         frame.copyInto(analysisBuffer)
         val hasSignal = preprocessor.process(analysisBuffer)
         val reading = if (hasSignal) detector.detect(analysisBuffer, sampleRateHz) else null
 
-        if (reading == null || reading.confidence < minConfidence) {
-            consecutiveSilenceFrames++
-            if (consecutiveSilenceFrames >= SILENCE_FRAMES_BEFORE_RESET) {
-                smoother.reset()
-            }
-            return null
-        }
+        val selectedReading = when {
+            reading == null || reading.confidence < minConfidence -> null
 
-        consecutiveSilenceFrames = 0
-        if (reading.confidence >= spectralProfiler.goodSampleMinConfidence) {
-            spectralProfiler.record(
-                samples = analysisBuffer,
-                sampleRateHz = sampleRateHz,
-                frequencyHz = reading.frequencyHz,
-                confidence = reading.confidence
-            )
-            return smoother.smooth(reading)
-        }
+            reading.confidence >= spectralProfiler.goodSampleMinConfidence -> {
+                spectralProfiler.record(
+                    samples = analysisBuffer,
+                    sampleRateHz = sampleRateHz,
+                    frequencyHz = reading.frequencyHz,
+                    confidence = reading.confidence
+                )
+                reading
+            }
 
-        val profile = spectralProfiler.findProfile(reading.frequencyHz)
-        val filteredReading = profile?.let { knownProfile ->
-            spectralFilter.filter(
-                samples = analysisBuffer,
-                sampleRateHz = sampleRateHz,
-                profile = knownProfile,
-                currentFrequencyHz = reading.frequencyHz
-            )?.let { filteredSamples ->
-                detector.detect(filteredSamples, sampleRateHz)
+            else -> {
+                val profile = spectralProfiler.findProfile(reading.frequencyHz)
+                val filteredReading = profile?.let { knownProfile ->
+                    spectralFilter.filter(
+                        samples = analysisBuffer,
+                        sampleRateHz = sampleRateHz,
+                        profile = knownProfile,
+                        currentFrequencyHz = reading.frequencyHz
+                    )?.let { filteredSamples ->
+                        detector.detect(filteredSamples, sampleRateHz)
+                    }
+                }
+                if (filteredReading != null &&
+                    filteredReading.confidence > reading.confidence
+                ) {
+                    filteredReading.copy(isRepaired = true)
+                } else {
+                    reading
+                }
             }
         }
-        val selectedReading = if (
-            filteredReading != null && filteredReading.confidence > reading.confidence
-        ) {
-            filteredReading
-        } else {
-            reading
-        }
-        return smoother.smooth(selectedReading)
+        return smoother.smooth(selectedReading, timestampNanos)
     }
 
     private fun shiftFrame() {
@@ -121,6 +122,6 @@ class AudioPipeline(
         const val DEFAULT_FRAME_SIZE = 4096
         const val DEFAULT_HOP_SIZE = 2048
         const val DEFAULT_MIN_CONFIDENCE = 0.7f
-        private const val SILENCE_FRAMES_BEFORE_RESET = 2
+        private const val NANOS_PER_SECOND = 1_000_000_000L
     }
 }

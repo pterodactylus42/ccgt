@@ -8,7 +8,7 @@ import de.fff.ccgt.domain.model.TuningTarget
 import kotlin.math.abs
 
 class TuningEvaluator(
-    private val inTuneToleranceCents: Double = DEFAULT_IN_TUNE_TOLERANCE_CENTS
+    val inTuneToleranceCents: Double = DEFAULT_IN_TUNE_TOLERANCE_CENTS
 ) {
     init {
         require(inTuneToleranceCents.isFinite() && inTuneToleranceCents >= 0.0) {

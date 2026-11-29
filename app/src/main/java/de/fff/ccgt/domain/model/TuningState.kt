@@ -4,7 +4,8 @@ data class TuningState(
     val note: Note,
     val cents: Double,
     val status: TuningStatus,
-    val confidence: Float
+    val confidence: Float,
+    val isHeld: Boolean = false
 ) {
     init {
         require(cents.isFinite()) { "cents must be finite" }

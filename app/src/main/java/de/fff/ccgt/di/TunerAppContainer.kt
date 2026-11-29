@@ -48,7 +48,7 @@ class TunerAppContainer(context: Context) {
                     DeepFilterNetNoiseFilter(
                         engine = NativeDeepFilterNet(
                             appContext,
-                            DeepFilterNetNoiseFilter.DEFAULT_ATTENUATION_LIMIT_DB
+                            DeepFilterNetNoiseFilter.DEFAULT_ATTENUATION_LIMIT_PERCENT
                         ),
                         sampleRateHz = sampleRateHz
                     )

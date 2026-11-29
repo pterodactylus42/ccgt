@@ -1,6 +1,6 @@
-# Architecture Description: Real-Time Mono Audio Pipeline with Noise Estimation Using Known Spectra and YIN Confidence Assignment
+# Architecture Description: Real-Time Mono Audio Pipeline with DeepFilterNet Noise Suppression, Known-Spectra Noise Estimation, and YIN Confidence Assignment
 
-This document describes an architecture for a real-time audio pipeline that processes a mono audio stream. The goal is to estimate the noise portion of an input signal by using already known or previously recognized spectra. Frequencies or pitch candidates with low YIN confidence are assigned to known spectra that have higher confidence. The difference between the actual input spectrum and the signal portion explained by the known spectrum is interpreted as noise.
+This document describes an architecture for a real-time audio pipeline that processes a mono audio stream. On Android, the captured signal is first denoised by a neural DeepFilterNet stage when 48 kHz capture is available. The analysis stage then estimates the noise portion of the signal by using already known or previously recognized spectra. Frequencies or pitch candidates with low YIN confidence are assigned to known spectra that have higher confidence. The difference between the actual input spectrum and the signal portion explained by the known spectrum is interpreted as residual noise.
 
 ---
 
@@ -18,6 +18,8 @@ Frames or frequency candidates with high YIN confidence are treated as trustwort
 
 Frames or frequency candidates with low YIN confidence are uncertain. Instead of immediately classifying them as noise, the system tries to assign them to an already known, high-confidence spectrum. If such an assignment succeeds, the known spectrum can be used to reconstruct the expected signal component. The difference between the actual input spectrum and this reconstructed signal component is then used as the estimated noise portion.
 
+In the Android implementation, DeepFilterNet neural noise suppression runs before spectral and pitch analysis. It removes a large part of the broadband background noise and passes a cleaner signal to the feature extractors. The known-spectra mechanism described in this document therefore operates on the denoised signal and provides additional residual-noise analysis and instrument-profile learning.
+
 ---
 
 # 2. Overall Architecture
@@ -25,10 +27,13 @@ Frames or frequency candidates with low YIN confidence are uncertain. Instead of
 The pipeline can be implemented as a modular real-time processing chain:
 
 ```text
-Mono Audio Input
+Mono Audio Input (48 kHz preferred)
        |
        v
-Input Buffer / Ring Buffer
+Input Buffer / Capture
+       |
+       v
+DeepFilterNet Noise Suppression (48 kHz path)
        |
        v
 Preprocessing
@@ -66,8 +71,64 @@ Known Spectra Manager        Spectrum Matcher / Assignment
           Noise PSD / Noise Energy / SNR Output
                      |
                      v
-Optional: Denoising / Monitoring / Metadata
+Optional: Spectral Masking / Monitoring / Metadata
 ```
+
+DeepFilterNet denoising is applied before preprocessing on the 48 kHz path. If the capture device does not support 48 kHz, or the model cannot be initialized, the pipeline bypasses the neural stage and processes the unfiltered signal. The downstream masking/Wiener stages in Section 17 are optional refinements, not required for basic operation.
+
+## 2.1 DeepFilterNet Neural Noise Suppression (Android Implementation)
+
+The Android implementation inserts a neural noise-suppression stage before the analysis chain described in this document. It is implemented by `DeepFilterNetNoiseFilter`, which wraps the bundled-model AndroidDeepFilterNet library (`io.github.kaleyravideo:android-deepfilternet:0.0.8`, class `NativeDeepFilterNet`).
+
+```text
+AudioRecordSource
+       |
+       v
+AudioEngine
+       |
+       v
+DeepFilterNetNoiseFilter (48 kHz, mono, PCM 16-bit)
+       |
+       v
+AudioPipeline (preprocessing, YIN, spectral profile / residual analysis)
+       |
+       v
+PitchReading / noise metadata
+```
+
+### 2.1.1 Signal Contract
+
+- **Sample rate:** 48 kHz. Android capture requests 48 kHz first because DeepFilterNet requires it.
+- **Channels:** mono.
+- **Model boundary format:** signed 16-bit PCM, little endian.
+- **Frame length:** reported by the native model; currently 480 samples (960 bytes, 10 ms at 48 kHz). The wrapper reads `frameLength` dynamically and allocates its direct `ByteBuffer` only when the model is loaded.
+- **Conversion:** the filter converts the pipeline's float samples in `[-1, 1]` to PCM16, buffers them into full model frames, calls `processFrame` in place, and converts the processed PCM16 samples back to float. Partial frames remain buffered until the next capture chunk.
+
+### 2.1.2 Model Loading and Failure Behavior
+
+- The model loads asynchronously. While `frameLength` is not positive, the filter passes audio through unchanged so pitch detection can continue.
+- If the filter cannot be created or throws during processing, `AudioEngine` disables neural filtering for the current capture session and continues with the unfiltered signal. The next session retries.
+- If the capture device does not support 48 kHz, no DeepFilterNet filter is created and the pipeline runs unfiltered.
+
+### 2.1.3 Attenuation Setting
+
+- The attenuation limit is exposed in Settings as a discrete slider from 5% to 30% in 5% steps; the default is 10%.
+- The value is persisted in DataStore. `NoiseAttenuation` clamps and snaps persisted values to the supported range and step size.
+- When the model is loaded, the active filter applies attenuation changes immediately. If the model is still loading, the filter keeps the latest value pending and applies it before processing the first full frame.
+
+### 2.1.4 Lifecycle and Threading
+
+- `AudioEngine` creates the filter lazily on the capture thread when the first samples arrive for a supported sample rate.
+- The filter is reused across start/stop cycles; `reset()` discards only the partially buffered frame.
+- The filter is closed when the capture sample rate changes or when processing fails.
+- `DeepFilterNetNoiseFilter` serializes `process`, attenuation updates, `reset`, and `close` with a lock because audio processing runs on the capture thread while attenuation changes arrive from the UI/main thread.
+- `AudioEngine` keeps the current attenuation value so filters created later start with the configured value.
+
+### 2.1.5 Relationship to the Known-Spectra Stage
+
+DeepFilterNet performs broadband neural noise suppression before any pitch or spectral analysis. The known-spectra / YIN-confidence mechanism described in the following sections is an additional analysis layer in this architecture: it learns instrument spectra from confident frames, attempts to explain low-confidence content, and estimates residual noise and metadata from the denoised signal. It is not a replacement for DeepFilterNet, and DeepFilterNet is not a replacement for the known-spectra analysis.
+
+Implementation files: `NoiseFilter.kt`, `DeepFilterNetNoiseFilter.kt`, `NoiseAttenuation.kt`, `AudioEngine.kt`, `TunerAppContainer.kt`, and `SettingsRepository.kt` / `DataStoreSettingsRepository.kt`.
 
 ---
 
@@ -81,7 +142,9 @@ The pipeline receives a mono stream, for example:
 - Sample rate: 16 kHz, 44.1 kHz, 48 kHz, or higher
 - Real-time stream from an audio API, network, file stream, or microphone
 
-For real-time processing, a lock-free ring buffer should be used. The audio thread writes incoming samples into the buffer, while a processing thread reads fixed-size blocks.
+The Android implementation requests 48 kHz first because DeepFilterNet requires 48 kHz. If the device cannot capture at 48 kHz, the capture layer falls back to another supported rate and bypasses neural suppression.
+
+For real-time processing, a lock-free ring buffer can be used. The audio thread writes incoming samples into the buffer, while a processing thread reads fixed-size blocks. In the current Android implementation, `AudioRecordSource` runs a dedicated capture thread, reads mono PCM16 chunks from `AudioRecord`, and passes float samples directly to `AudioEngine`, which applies the noise filter and `AudioPipeline` on that capture thread.
 
 Typical parameters:
 
@@ -102,14 +165,18 @@ Hop size   = 512 samples  @ 48 kHz  → 10.7 ms
 
 For lower latency, a smaller frame size can be used, for example 1024 samples with a hop size of 256. For more robust pitch and spectral estimation, larger frames are usually better.
 
+The current Android `AudioPipeline` uses 4096-sample frames with a 2048-sample hop, a Hann window, a 25 Hz high-pass filter, and a minimum RMS gate before pitch detection.
+
 ---
 
 ## 3.2 Preprocessing
 
+In the Android implementation, DeepFilterNet (Section 2.1) has already suppressed broadband background noise before these steps. The DSP preprocessing below operates on the denoised signal.
+
 Optional preprocessing steps can be applied before analysis:
 
 - DC offset removal
-- High-pass filtering, for example 30–80 Hz
+- High-pass filtering; the Android implementation uses a 25 Hz cutoff
 - Optional normalization or automatic gain control
 - Optional limiter or clip protection
 - Optional resampling to an internal processing sample rate
@@ -200,7 +267,7 @@ For low frequencies, this resolution may be coarse. Therefore, YIN in the time d
 
 ## 3.5 YIN Pitch Tracker
 
-For each frame, YIN or a YIN variant is executed.
+For each frame, YIN or a YIN variant is executed. In the Android implementation this runs on the DeepFilterNet-denoised signal.
 
 YIN typically provides:
 
@@ -580,6 +647,8 @@ For real-time systems, a simple combination of frequency proximity, harmonic fit
 ---
 
 # 7. Noise Estimation
+
+This section describes the known-spectra residual analysis. In the Android implementation it runs after DeepFilterNet. The neural stage performs the initial broadband suppression; the noise estimate here is the unexplained residual used for analysis, profile learning, and noise metadata. It does not replace the DeepFilterNet denoiser.
 
 After assignment, the noise portion is estimated from the residual between the input spectrum and the known spectrum.
 
@@ -1074,6 +1143,14 @@ Control Thread
     → logging, visualization, parameter updates
 ```
 
+### 15.1.1 Android Implementation
+
+- `AudioRecordSource` owns a dedicated `TunerAudioCapture` thread with audio priority and reads PCM16 chunks from `AudioRecord`.
+- `AudioEngine.handleSamples` applies `DeepFilterNetNoiseFilter` and then `AudioPipeline` synchronously on that capture thread.
+- Filter creation, attenuation updates, and filter lifecycle are synchronized. The filter is reused across start/stop sessions and closed when the sample rate changes or processing fails.
+- Pitch readings are emitted through a `MutableSharedFlow` to the ViewModel and UI.
+- The DeepFilterNet native model loads asynchronously on the library's main/IO dispatchers; audio passes through unfiltered until loading completes.
+
 ## 15.2 Memory and Allocation
 
 Dynamic memory allocation should be avoided in the real-time processing path.
@@ -1085,11 +1162,13 @@ Recommended:
 - object pool for known spectra
 - lock-free FIFO for messages
 - reusable residual buffers
+- one reusable direct PCM buffer per active DeepFilterNet filter, allocated once the model frame length is known
 
 ## 15.3 Computational Complexity
 
 The main costs come from:
 
+- DeepFilterNet neural inference (one frame every 10 ms at 48 kHz)
 - FFT
 - YIN
 - matching against known spectra
@@ -1127,6 +1206,18 @@ FFT size:               2048
 Hop size:               512
 Window:                 Hann
 
+DeepFilterNet (Android):
+Sample rate:            48000 Hz
+Frame length:           480 samples (960 bytes, 10 ms)
+Attenuation range:      5 to 30 percent, step 5 percent
+Default attenuation:    10 percent
+
+Current Android AudioPipeline:
+Frame size:             4096 samples
+Hop size:               2048 samples
+Window:                 Hann
+High-pass cutoff:       25 Hz
+
 YIN f0 min:             60 Hz
 YIN f0 max:             2000 Hz
 
@@ -1150,6 +1241,8 @@ These values should be adapted depending on the application, signal type, and la
 ---
 
 # 17. Optional Extensions
+
+DeepFilterNet (Section 2.1) is the neural denoiser implemented in the Android app. The following extensions can be added downstream of the residual analysis or used as alternatives during experimentation.
 
 ## 17.1 Spectral Masking
 
@@ -1177,7 +1270,7 @@ X_denoised[k] = G[k] * X[k]
 
 ## 17.3 Integration with Machine Learning
 
-The known spectrum library can be extended by a machine-learning model that provides additional classification, for example:
+The Android app already uses an ML-based neural denoiser (DeepFilterNet) ahead of the analysis chain. In addition, the known spectrum library can be extended by a machine-learning model that provides further classification, for example:
 
 - Speech
 - Music
@@ -1192,7 +1285,9 @@ The YIN confidence can be used as an additional feature.
 
 # 18. Summary
 
-The proposed architecture works as follows:
+In the Android implementation, the captured mono stream is first processed by DeepFilterNet when 48 kHz capture is available. The attenuation limit is configurable from 5% to 30% in 5% steps; if the model or 48 kHz path is unavailable, the signal continues unfiltered. The following summary describes the analysis stage that runs on the denoised signal.
+
+The proposed analysis architecture works as follows:
 
 1. A mono stream is split into frames in real time.
 2. For each frame, the FFT spectrum and YIN pitch confidence are computed.

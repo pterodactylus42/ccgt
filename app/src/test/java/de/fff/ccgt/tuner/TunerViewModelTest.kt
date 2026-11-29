@@ -9,6 +9,7 @@ import de.fff.ccgt.settings.SettingsRepository
 import de.fff.ccgt.settings.TunerViewMode
 import de.fff.ccgt.domain.model.Note
 import de.fff.ccgt.domain.model.NoteName
+import de.fff.ccgt.domain.model.NoiseAttenuation
 import de.fff.ccgt.domain.model.PitchReading
 import de.fff.ccgt.domain.model.TuningStatus
 import de.fff.ccgt.domain.tuning.TuningEvaluator
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -117,6 +119,74 @@ class TunerViewModelTest {
             assertEquals(Note(NoteName.A, 4), tuning.note)
             assertEquals(0.0, tuning.cents, 0.01)
             assertEquals(TuningStatus.IN_TUNE, tuning.status)
+        }
+
+    @Test
+    fun `repaired reading shows feedback briefly`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.onHostStarted(true)
+            advanceUntilIdle()
+
+            pitchSource.emitReading(PitchReading(frequencyHz = 440.0, confidence = 0.95f))
+            runCurrent()
+            assertFalse(viewModel.uiState.value.isNoiseRepairFeedbackVisible)
+
+            pitchSource.emitReading(
+                PitchReading(
+                    frequencyHz = 440.0,
+                    confidence = 0.95f,
+                    isRepaired = true
+                )
+            )
+            runCurrent()
+            assertTrue(viewModel.uiState.value.isNoiseRepairFeedbackVisible)
+
+            advanceUntilIdle()
+            assertFalse(viewModel.uiState.value.isNoiseRepairFeedbackVisible)
+        }
+
+    @Test
+    fun `low confidence reading holds the last stable tuning`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.onHostStarted(true)
+            advanceUntilIdle()
+
+            pitchSource.emitReading(PitchReading(frequencyHz = 440.0, confidence = 0.95f))
+            advanceUntilIdle()
+            pitchSource.emitReading(PitchReading(frequencyHz = 442.0, confidence = 0.75f))
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            val tuning = requireNotNull(state.tuning)
+            assertEquals(0.0, tuning.cents, 0.01)
+            assertEquals(0.75f, tuning.confidence, 0.0f)
+            assertTrue(tuning.isHeld)
+            assertEquals(440.0, requireNotNull(state.detectedFrequencyHz), 0.01)
+            assertEquals(1, state.pitchHistory.size)
+            assertEquals(440.0, state.pitchHistory.single().frequencyHz, 0.01)
+        }
+
+    @Test
+    fun `stopping clears repair feedback`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.onHostStarted(true)
+            advanceUntilIdle()
+
+            pitchSource.emitReading(
+                PitchReading(
+                    frequencyHz = 440.0,
+                    confidence = 0.95f,
+                    isRepaired = true
+                )
+            )
+            runCurrent()
+            assertTrue(viewModel.uiState.value.isNoiseRepairFeedbackVisible)
+
+            viewModel.onHostStopped()
+            assertFalse(viewModel.uiState.value.isNoiseRepairFeedbackVisible)
         }
 
     @Test
@@ -432,6 +502,45 @@ class TunerViewModelTest {
         }
 
     @Test
+    fun `noise attenuation change updates state, applies to audio, and persists`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            viewModel.onEvent(TunerUiEvent.NoiseAttenuationChanged(15f))
+            advanceUntilIdle()
+
+            assertEquals(15f, viewModel.uiState.value.noiseAttenuationPercent, 0f)
+            assertEquals(15f, pitchSource.attenuationPercents.last(), 0f)
+            assertEquals(listOf(15f), settingsRepository.savedNoiseAttenuation)
+        }
+
+    @Test
+    fun `stored noise attenuation is loaded and applied on initialization`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            settingsRepository.setInitialNoiseAttenuation(20f)
+
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            assertEquals(20f, viewModel.uiState.value.noiseAttenuationPercent, 0f)
+            assertEquals(20f, pitchSource.attenuationPercents.last(), 0f)
+        }
+
+    @Test
+    fun `noise attenuation is sanitized to the supported range`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            viewModel.onEvent(TunerUiEvent.NoiseAttenuationChanged(100f))
+            advanceUntilIdle()
+
+            assertEquals(NoiseAttenuation.MAX_PERCENT, viewModel.uiState.value.noiseAttenuationPercent, 0f)
+            assertEquals(NoiseAttenuation.MAX_PERCENT, pitchSource.attenuationPercents.last(), 0f)
+        }
+
+    @Test
     fun `reset spectra clears profiler and state`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModel()
@@ -483,12 +592,18 @@ private class FakePitchSource : PitchSource {
     var started = false
         private set
 
+    val attenuationPercents = mutableListOf<Float>()
+
     override fun start() {
         started = true
     }
 
     override fun stop() {
         started = false
+    }
+
+    override fun setNoiseAttenuationPercent(percent: Float) {
+        attenuationPercents += percent
     }
 
     fun emitReading(reading: PitchReading?) {
@@ -564,13 +679,16 @@ private class FakeSettingsRepository(
     private val referenceFlow = MutableStateFlow(initialReferenceA4Hz)
     private val viewModeFlow = MutableStateFlow(TunerViewMode.NEEDLE)
     private val keepScreenOnFlow = MutableStateFlow(false)
+    private val noiseAttenuationFlow = MutableStateFlow(NoiseAttenuation.DEFAULT_PERCENT)
 
     override val referenceA4Hz: Flow<Double> = referenceFlow.asStateFlow()
     override val viewMode: Flow<TunerViewMode> = viewModeFlow.asStateFlow()
     override val keepScreenOn: Flow<Boolean> = keepScreenOnFlow.asStateFlow()
+    override val noiseAttenuationPercent: Flow<Float> = noiseAttenuationFlow.asStateFlow()
     val savedValues = mutableListOf<Double>()
     val savedViewModes = mutableListOf<TunerViewMode>()
     val savedKeepScreenOn = mutableListOf<Boolean>()
+    val savedNoiseAttenuation = mutableListOf<Float>()
 
     override suspend fun setReferenceA4Hz(referenceA4Hz: Double) {
         savedValues += referenceA4Hz
@@ -587,6 +705,11 @@ private class FakeSettingsRepository(
         keepScreenOnFlow.value = enabled
     }
 
+    override suspend fun setNoiseAttenuationPercent(percent: Float) {
+        savedNoiseAttenuation += percent
+        noiseAttenuationFlow.value = percent
+    }
+
     fun setInitialReference(referenceA4Hz: Double) {
         referenceFlow.value = referenceA4Hz
     }
@@ -597,5 +720,9 @@ private class FakeSettingsRepository(
 
     fun setInitialKeepScreenOn(enabled: Boolean) {
         keepScreenOnFlow.value = enabled
+    }
+
+    fun setInitialNoiseAttenuation(percent: Float) {
+        noiseAttenuationFlow.value = percent
     }
 }

@@ -32,15 +32,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.fff.ccgt.R
 import de.fff.ccgt.settings.TunerViewMode
+import de.fff.ccgt.domain.model.NoiseAttenuation
 import de.fff.ccgt.domain.model.TuningTarget
 import kotlin.math.roundToInt
 
 @Composable
 fun SettingsDialog(
     referenceA4Hz: Double,
+    noiseAttenuationPercent: Float,
     viewMode: TunerViewMode,
     keepScreenOn: Boolean,
     onReferenceChanged: (Double) -> Unit,
+    onNoiseAttenuationChanged: (Float) -> Unit,
     onViewModeChanged: (TunerViewMode) -> Unit,
     onKeepScreenOnChanged: (Boolean) -> Unit,
     onResetSpectralProfiles: () -> Unit,
@@ -48,6 +51,9 @@ fun SettingsDialog(
 ) {
     var sliderValue by remember(referenceA4Hz) {
         mutableStateOf(referenceA4Hz.toFloat())
+    }
+    var noiseAttenuationValue by remember(noiseAttenuationPercent) {
+        mutableStateOf(NoiseAttenuation.sanitize(noiseAttenuationPercent))
     }
     val performHaptic = rememberSettingsHapticFeedback()
 
@@ -181,6 +187,36 @@ fun SettingsDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
+                    text = stringResource(R.string.settings_noise_attenuation),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = stringResource(R.string.settings_noise_attenuation_body),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    text = stringResource(
+                        R.string.noise_attenuation_value,
+                        noiseAttenuationValue.roundToInt()
+                    ),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center
+                )
+                Slider(
+                    value = noiseAttenuationValue,
+                    onValueChange = { value ->
+                        val stepped = NoiseAttenuation.sanitize(value)
+                        if (stepped != noiseAttenuationValue) {
+                            performHaptic()
+                            noiseAttenuationValue = stepped
+                            onNoiseAttenuationChanged(stepped)
+                        }
+                    },
+                    valueRange = NoiseAttenuation.MIN_PERCENT..NoiseAttenuation.MAX_PERCENT,
+                    steps = NOISE_ATTENUATION_SLIDER_STEPS
+                )
+                Text(
                     text = stringResource(R.string.settings_spectra),
                     style = MaterialTheme.typography.titleMedium
                 )
@@ -258,4 +294,7 @@ private fun Context.settingsVibrator(): Vibrator? =
     }
 
 private const val REFERENCE_SLIDER_STEPS = 50
+private val NOISE_ATTENUATION_SLIDER_STEPS =
+    ((NoiseAttenuation.MAX_PERCENT - NoiseAttenuation.MIN_PERCENT) / NoiseAttenuation.STEP_PERCENT)
+        .roundToInt() - 1
 private const val SETTINGS_HAPTIC_DURATION_MS = 8L

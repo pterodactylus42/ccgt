@@ -11,12 +11,14 @@ composeBom = "2026.02.01"
 coroutines = "1.10.2"
 datastore = "1.1.7"
 androidDeepFilterNet = "0.0.8"
+uiautomator = "2.3.0"
 
 [libraries]
 android-deepfilternet = { group = "io.github.kaleyravideo", name = "android-deepfilternet", version.ref = "androidDeepFilterNet" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
+androidx-test-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiautomator" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycleRuntimeKtx" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }

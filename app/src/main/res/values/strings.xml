@@ -1,5 +1,6 @@
 <resources>
     <string name="app_name" translatable="false">CCGT</string>
+    <string name="tuning_fork_logo">Tuning fork</string>
 
     <string name="reference_frequency_button">A4 %1$s Hz</string>
     <string name="cents_value">%1$s cents</string>
@@ -17,6 +18,7 @@
     <string name="status_paused">Paused</string>
     <string name="status_ready">Ready</string>
     <string name="low_signal">Low signal</string>
+    <string name="noise_repaired">Repaired from learned profile</string>
     <string name="play_note_hint">Play one note at a time near the microphone.</string>
 
     <string name="action_start">Start</string>
@@ -87,6 +89,9 @@
     <string name="settings_reference_pitch_body">Set the frequency of A4. Orchestras commonly use 440 Hz or 442 Hz.</string>
     <string name="reference_a4_value">A4 = %1$d Hz</string>
     <string name="reference_range">Range %1$d\u2013%2$d Hz</string>
+    <string name="settings_noise_attenuation">Noise attenuation</string>
+    <string name="settings_noise_attenuation_body">Higher values remove more background noise but may color the instrument. Lower values preserve more natural detail.</string>
+    <string name="noise_attenuation_value">%1$d%%</string>
     <string name="settings_spectra">Spectra</string>
     <string name="settings_spectra_body">Collected spectra are used for the Spectra view. Reset them to start collecting from scratch.</string>
     <string name="action_reset_spectra">Reset collected spectra</string>

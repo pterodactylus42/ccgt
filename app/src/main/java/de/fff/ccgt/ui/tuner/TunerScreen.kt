@@ -21,6 +21,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -63,7 +64,7 @@ fun TunerScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
+                title = { AsciiTuningFork() },
                 actions = {
                     TextButton(onClick = { onEvent(TunerUiEvent.OpenSettings) }) {
                         Text(
@@ -97,10 +98,14 @@ fun TunerScreen(
     if (state.isSettingsOpen) {
         SettingsDialog(
             referenceA4Hz = state.referenceA4Hz,
+            noiseAttenuationPercent = state.noiseAttenuationPercent,
             viewMode = state.viewMode,
             keepScreenOn = state.keepScreenOn,
             onReferenceChanged = { referenceA4Hz ->
                 onEvent(TunerUiEvent.ReferenceFrequencyChanged(referenceA4Hz))
+            },
+            onNoiseAttenuationChanged = { percent ->
+                onEvent(TunerUiEvent.NoiseAttenuationChanged(percent))
             },
             onViewModeChanged = { viewMode ->
                 onEvent(TunerUiEvent.ViewModeChanged(viewMode))
@@ -175,6 +180,10 @@ private fun TuningContent(
             )
         }
         Spacer(Modifier.height(8.dp))
+        if (state.isNoiseRepairFeedbackVisible) {
+            NoiseRepairBadge()
+            Spacer(Modifier.height(8.dp))
+        }
         if (!isConsoleView) {
             Text(
                 text = state.tuning?.let { tuning ->
@@ -326,6 +335,22 @@ private fun PermissionContent(
 }
 
 @Composable
+private fun NoiseRepairBadge() {
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        shape = MaterialTheme.shapes.small
+    ) {
+        Text(
+            text = stringResource(R.string.noise_repaired),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+@Composable
 private fun ErrorCard(message: String) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -373,15 +398,6 @@ internal fun tuningStatusColor(status: TuningStatus?): Color = when (status) {
     TuningStatus.SHARP -> MaterialTheme.colorScheme.error
 
     null -> MaterialTheme.colorScheme.onSurfaceVariant
-}
-
-internal fun formatCentsValue(cents: Double): String {
-    val rounded = if (abs(cents) < 0.05) 0.0 else cents
-    val sign = if (rounded > 0.0) "+" else ""
-    val format = NumberFormat.getNumberInstance(Locale.getDefault())
-    format.minimumFractionDigits = 1
-    format.maximumFractionDigits = 1
-    return sign + format.format(rounded)
 }
 
 internal fun formatFrequency(frequencyHz: Double): String {

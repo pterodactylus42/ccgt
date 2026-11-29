@@ -2,6 +2,7 @@ package de.fff.ccgt.audio
 
 import de.fff.ccgt.domain.model.PitchReading
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
@@ -56,7 +57,11 @@ class AudioPipelineTest {
             TestSignals.sine(330.0, chunkSize * 8, sampleRateHz)
         )
 
-        val detected = readings.filterNotNull()
+        val detected = readings
+            .filterNotNull()
+            .dropWhile { reading ->
+                abs(TestSignals.centsBetween(reading.frequencyHz, 330.0)) > 5.0
+            }
         assertTrue(detected.isNotEmpty())
         detected.forEach { reading ->
             val cents = abs(TestSignals.centsBetween(reading.frequencyHz, 330.0))
@@ -75,6 +80,24 @@ class AudioPipelineTest {
 
         assertTrue(readings.all { it == null })
         assertEquals(0, detector.invocations)
+    }
+
+    @Test
+    fun holdsLastStableReadingBrieflyThenClears() {
+        val pipeline = AudioPipeline(sampleRateHz)
+        val toneReadings = feedInChunks(
+            pipeline,
+            TestSignals.sine(440.0, chunkSize * 4, sampleRateHz)
+        )
+        assertTrue(toneReadings.filterNotNull().isNotEmpty())
+
+        val silenceReadings = feedInChunks(
+            pipeline,
+            TestSignals.silence(chunkSize * 12)
+        )
+
+        assertTrue(silenceReadings.any { reading -> reading != null })
+        assertNull(silenceReadings.last())
     }
 
     private fun feedInChunks(

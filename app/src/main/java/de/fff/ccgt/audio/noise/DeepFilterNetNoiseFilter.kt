@@ -1,12 +1,14 @@
 package de.fff.ccgt.audio.noise
 
 import com.kaleyra.noise_filter.DeepFilterNet
+import de.fff.ccgt.domain.model.NoiseAttenuation
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class DeepFilterNetNoiseFilter(
     private val engine: DeepFilterNet,
-    sampleRateHz: Int
+    sampleRateHz: Int,
+    initialAttenuationLimitPercent: Float = NoiseAttenuation.DEFAULT_PERCENT
 ) : NoiseFilter {
 
     init {
@@ -19,6 +21,9 @@ class DeepFilterNetNoiseFilter(
     private var frameSamples = 0
     private var frameBuffer: ByteBuffer? = null
     private var bufferedSamples = 0
+    private var attenuationLimitPercent =
+        NoiseAttenuation.sanitize(initialAttenuationLimitPercent)
+    private var attenuationApplied = false
     private var closed = false
 
     override fun process(samples: FloatArray): FloatArray {
@@ -49,6 +54,16 @@ class DeepFilterNetNoiseFilter(
         }
     }
 
+    override fun setAttenuationLimitPercent(percent: Float) {
+        val sanitized = NoiseAttenuation.sanitize(percent)
+        synchronized(lock) {
+            attenuationLimitPercent = sanitized
+            if (!closed && attenuationApplied) {
+                attenuationApplied = engine.setAttenuationLimit(sanitized)
+            }
+        }
+    }
+
     override fun reset() {
         synchronized(lock) {
             frameBuffer?.clear()
@@ -72,14 +87,24 @@ class DeepFilterNetNoiseFilter(
     }
 
     private fun resolveFrameSamples(): Int? {
-        if (frameSamples > 0) return frameSamples
+        if (frameSamples > 0) {
+            applyPendingAttenuation()
+            return frameSamples
+        }
         val frameBytes = engine.frameLength
         if (frameBytes <= 0 || frameBytes % BYTES_PER_SAMPLE != 0L) return null
         val samplesPerFrame = frameBytes / BYTES_PER_SAMPLE
         if (samplesPerFrame <= 0 || samplesPerFrame > MAX_FRAME_SAMPLES) return null
         frameSamples = samplesPerFrame.toInt()
         frameBuffer = ByteBuffer.allocateDirect(frameBytes.toInt()).order(ByteOrder.LITTLE_ENDIAN)
+        applyPendingAttenuation()
         return frameSamples
+    }
+
+    private fun applyPendingAttenuation() {
+        if (!attenuationApplied) {
+            attenuationApplied = engine.setAttenuationLimit(attenuationLimitPercent)
+        }
     }
 
     private fun toPcm16(sample: Float): Short =
@@ -87,7 +112,7 @@ class DeepFilterNetNoiseFilter(
 
     companion object {
         const val SAMPLE_RATE_HZ = 48_000
-        const val DEFAULT_ATTENUATION_LIMIT_DB = 10f
+        const val DEFAULT_ATTENUATION_LIMIT_PERCENT = NoiseAttenuation.DEFAULT_PERCENT
         private const val BYTES_PER_SAMPLE = 2
         private const val PCM_16BIT_SCALE = 32_768f
         private const val PCM_16BIT_MAX = 32_767f

@@ -3,6 +3,7 @@ package de.fff.ccgt.audio
 import de.fff.ccgt.audio.noise.NoiseFilter
 import de.fff.ccgt.audio.spectral.InMemorySpectralProfileStore
 import de.fff.ccgt.audio.spectral.SpectralProfiler
+import de.fff.ccgt.domain.model.NoiseAttenuation
 import de.fff.ccgt.domain.model.PitchReading
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
@@ -39,6 +40,7 @@ class AudioEngine(
     private var pipeline: AudioPipeline? = null
     private var noiseFilter: NoiseFilter? = null
     private var noiseFilterSampleRateHz: Int? = null
+    private var noiseAttenuationPercent = NoiseAttenuation.DEFAULT_PERCENT
     private var noiseFilterDisabled = false
 
     override fun start() {
@@ -84,6 +86,15 @@ class AudioEngine(
         runCatching { activeFilter?.reset() }
     }
 
+    override fun setNoiseAttenuationPercent(percent: Float) {
+        val sanitized = NoiseAttenuation.sanitize(percent)
+        val activeFilter = synchronized(lock) {
+            noiseAttenuationPercent = sanitized
+            noiseFilter
+        }
+        activeFilter?.setAttenuationLimitPercent(sanitized)
+    }
+
     private fun handleSamples(samples: FloatArray, sampleRateHz: Int) {
         val components = synchronized(lock) {
             if (!running) return
@@ -96,9 +107,14 @@ class AudioEngine(
                 noiseFilterDisabled = false
             }
             if (noiseFilter == null && !noiseFilterDisabled) {
-                noiseFilter = runCatching { noiseFilterFactory(sampleRateHz) }.getOrNull()
-                if (noiseFilter == null) {
+                val createdFilter = runCatching { noiseFilterFactory(sampleRateHz) }.getOrNull()
+                if (createdFilter == null) {
                     noiseFilterDisabled = true
+                } else {
+                    runCatching {
+                        createdFilter.setAttenuationLimitPercent(noiseAttenuationPercent)
+                    }
+                    noiseFilter = createdFilter
                 }
             }
             ProcessingComponents(activePipeline, noiseFilter, staleFilter)
