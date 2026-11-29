@@ -1,5 +1,6 @@
 package de.fff.ccgt.audio
 
+import de.fff.ccgt.audio.noise.NoiseFilter
 import de.fff.ccgt.domain.model.PitchReading
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -118,6 +119,78 @@ class AudioEngineTest {
         assertFalse(source.stopped)
     }
 
+    @Test
+    fun appliesNoiseFilterBeforePitchDetection() = runBlocking {
+        val source = FakeAudioSource()
+        val filter = ZeroingNoiseFilter()
+        val engine = AudioEngine(
+            audioSourceFactory = { source },
+            noiseFilterFactory = { filter }
+        )
+        val received = mutableListOf<PitchReading?>()
+        val collector = launch(Dispatchers.Unconfined) {
+            engine.readings.collect { received += it }
+        }
+
+        engine.start()
+        feed(source, TestSignals.sine(440.0, chunkSize * 10, sampleRateHz))
+        yield()
+
+        assertTrue(filter.processedSamples > 0)
+        assertTrue(received.isNotEmpty())
+        assertTrue(received.all { it == null })
+        engine.stop()
+        collector.cancel()
+    }
+
+    @Test
+    fun reusesNoiseFilterAcrossCaptureSessions() {
+        val source = FakeAudioSource()
+        val filter = TrackingNoiseFilter()
+        var factoryCalls = 0
+        val engine = AudioEngine(
+            audioSourceFactory = { source },
+            noiseFilterFactory = {
+                factoryCalls++
+                filter
+            }
+        )
+
+        engine.start()
+        feed(source, TestSignals.silence(chunkSize * 2))
+        engine.stop()
+        engine.start()
+        feed(source, TestSignals.silence(chunkSize * 2))
+        engine.stop()
+
+        assertEquals(1, factoryCalls)
+        assertEquals(2, filter.resetCalls)
+    }
+
+    @Test
+    fun keepsProcessingWhenNoiseFilterFails() = runBlocking {
+        val source = FakeAudioSource()
+        val filter = FailingNoiseFilter()
+        val engine = AudioEngine(
+            audioSourceFactory = { source },
+            noiseFilterFactory = { filter }
+        )
+        val received = mutableListOf<PitchReading?>()
+        val collector = launch(Dispatchers.Unconfined) {
+            engine.readings.collect { received += it }
+        }
+
+        engine.start()
+        feed(source, TestSignals.sine(440.0, chunkSize * 10, sampleRateHz))
+        yield()
+
+        val detected = received.filterNotNull()
+        assertTrue(detected.isNotEmpty())
+        assertTrue(filter.closed)
+        engine.stop()
+        collector.cancel()
+    }
+
     private fun feed(source: FakeAudioSource, samples: FloatArray) {
         var offset = 0
         while (offset + chunkSize <= samples.size) {
@@ -126,6 +199,38 @@ class AudioEngineTest {
                 sampleRateHz
             )
             offset += chunkSize
+        }
+    }
+
+    private class ZeroingNoiseFilter : NoiseFilter {
+        var processedSamples = 0
+            private set
+
+        override fun process(samples: FloatArray): FloatArray {
+            processedSamples += samples.size
+            return FloatArray(samples.size)
+        }
+    }
+
+    private class TrackingNoiseFilter : NoiseFilter {
+        var resetCalls = 0
+            private set
+
+        override fun process(samples: FloatArray): FloatArray = samples
+
+        override fun reset() {
+            resetCalls++
+        }
+    }
+
+    private class FailingNoiseFilter : NoiseFilter {
+        var closed = false
+            private set
+
+        override fun process(samples: FloatArray): FloatArray = error("noise filter failure")
+
+        override fun close() {
+            closed = true
         }
     }
 

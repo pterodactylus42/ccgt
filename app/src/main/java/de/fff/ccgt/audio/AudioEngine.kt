@@ -1,5 +1,6 @@
 package de.fff.ccgt.audio
 
+import de.fff.ccgt.audio.noise.NoiseFilter
 import de.fff.ccgt.audio.spectral.InMemorySpectralProfileStore
 import de.fff.ccgt.audio.spectral.SpectralProfiler
 import de.fff.ccgt.domain.model.PitchReading
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 class AudioEngine(
     private val audioSourceFactory: () -> AudioSource,
     private val spectralProfiler: SpectralProfiler = InMemorySpectralProfileStore(),
+    private val noiseFilterFactory: (Int) -> NoiseFilter? = { null },
     private val pipelineFactory: (Int) -> AudioPipeline = { sampleRateHz ->
         AudioPipeline(sampleRateHz, spectralProfiler = spectralProfiler)
     }
@@ -35,12 +37,16 @@ class AudioEngine(
     private var running = false
     private var source: AudioSource? = null
     private var pipeline: AudioPipeline? = null
+    private var noiseFilter: NoiseFilter? = null
+    private var noiseFilterSampleRateHz: Int? = null
+    private var noiseFilterDisabled = false
 
     override fun start() {
         synchronized(lock) {
             if (running) return
             running = true
             pipeline = null
+            noiseFilterDisabled = false
 
             val newSource = try {
                 audioSourceFactory()
@@ -65,32 +71,67 @@ class AudioEngine(
     }
 
     override fun stop() {
-        val activeSource = synchronized(lock) {
+        val (activeSource, activeFilter) = synchronized(lock) {
             if (!running) return
             running = false
             pipeline = null
+            noiseFilterDisabled = false
             val currentSource = source
             source = null
-            currentSource
+            currentSource to noiseFilter
         }
         activeSource?.stop()
+        runCatching { activeFilter?.reset() }
     }
 
     private fun handleSamples(samples: FloatArray, sampleRateHz: Int) {
-        val activePipeline = synchronized(lock) {
+        val components = synchronized(lock) {
             if (!running) return
-            pipeline ?: pipelineFactory(sampleRateHz).also { pipeline = it }
+            val activePipeline = pipeline ?: pipelineFactory(sampleRateHz).also { pipeline = it }
+            var staleFilter: NoiseFilter? = null
+            if (noiseFilterSampleRateHz != sampleRateHz) {
+                staleFilter = noiseFilter
+                noiseFilter = null
+                noiseFilterSampleRateHz = sampleRateHz
+                noiseFilterDisabled = false
+            }
+            if (noiseFilter == null && !noiseFilterDisabled) {
+                noiseFilter = runCatching { noiseFilterFactory(sampleRateHz) }.getOrNull()
+                if (noiseFilter == null) {
+                    noiseFilterDisabled = true
+                }
+            }
+            ProcessingComponents(activePipeline, noiseFilter, staleFilter)
         }
+        components.staleFilter?.let { filter -> runCatching { filter.close() } }
 
-        val results = runCatching { activePipeline.process(samples) }.getOrElse { throwable ->
-            fail(throwable)
-            return
-        }
+        val filteredSamples = components.noiseFilter?.let { filter ->
+            runCatching { filter.process(samples) }.getOrElse {
+                disableNoiseFilter(filter)
+                samples
+            }
+        } ?: samples
+
+        val results = runCatching { components.pipeline.process(filteredSamples) }
+            .getOrElse { throwable ->
+                fail(throwable)
+                return
+            }
         if (!running) return
 
         for (reading in results) {
             readingsFlow.tryEmit(reading)
         }
+    }
+
+    private fun disableNoiseFilter(filter: NoiseFilter) {
+        synchronized(lock) {
+            if (noiseFilter === filter) {
+                noiseFilter = null
+            }
+            noiseFilterDisabled = true
+        }
+        runCatching { filter.close() }
     }
 
     private fun fail(throwable: Throwable) {
@@ -104,3 +145,9 @@ class AudioEngine(
         private const val ERRORS_BUFFER_CAPACITY = 4
     }
 }
+
+private class ProcessingComponents(
+    val pipeline: AudioPipeline,
+    val noiseFilter: NoiseFilter?,
+    val staleFilter: NoiseFilter?
+)

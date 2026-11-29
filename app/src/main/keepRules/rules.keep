@@ -4,6 +4,9 @@
 # For more details, see
 #   https://d.android.com/r/tools/r8/keep-rules
 
+-keep class com.rikorose.deepfilternet.NativeDeepFilterNet { *; }
+-keep class com.kaleyra.noise_filter.** { *; }
+
 # If your project uses WebView with JS, uncomment the following
 # and specify the fully qualified class name to the JavaScript interface
 # class:
