@@ -21,6 +21,8 @@ sealed interface TunerUiEvent {
 
     data class KeepScreenOnChanged(val enabled: Boolean) : TunerUiEvent
 
+    data class TerminalFontColorChanged(val colorArgb: Int) : TunerUiEvent
+
     data object ResetSpectralProfiles : TunerUiEvent
 
     data object ToggleSpectrumScale : TunerUiEvent

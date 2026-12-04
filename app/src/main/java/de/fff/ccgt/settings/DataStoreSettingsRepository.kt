@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import de.fff.ccgt.domain.model.NoiseAttenuation
@@ -62,6 +63,13 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
             )
         }
 
+    override val terminalFontColor: Flow<Int> = preferences
+        .map { preferences ->
+            TerminalStyle.normalizeFontColor(
+                preferences[TERMINAL_FONT_COLOR] ?: TerminalStyle.DEFAULT_FONT_COLOR_ARGB
+            )
+        }
+
     override suspend fun setReferenceA4Hz(referenceA4Hz: Double) {
         val validReference = TuningTarget(referenceA4Hz).referenceA4Hz
         dataStore.edit { preferences ->
@@ -87,11 +95,18 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
         }
     }
 
+    override suspend fun setTerminalFontColor(colorArgb: Int) {
+        dataStore.edit { preferences ->
+            preferences[TERMINAL_FONT_COLOR] = TerminalStyle.normalizeFontColor(colorArgb)
+        }
+    }
+
     private companion object {
         val REFERENCE_A4_HZ = doublePreferencesKey("reference_a4_hz")
         val VIEW_MODE = stringPreferencesKey("tuner_view_mode")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
         val NOISE_ATTENUATION_PERCENT = floatPreferencesKey("noise_attenuation_percent")
         val LEGACY_NOISE_ATTENUATION_KEY = floatPreferencesKey("noise_attenuation_db")
+        val TERMINAL_FONT_COLOR = intPreferencesKey("terminal_font_color")
     }
 }

@@ -6,6 +6,7 @@ import de.fff.ccgt.audio.PitchSource
 import de.fff.ccgt.audio.spectral.SpectralProfile
 import de.fff.ccgt.audio.spectral.SpectralProfiler
 import de.fff.ccgt.settings.SettingsRepository
+import de.fff.ccgt.settings.TerminalStyle
 import de.fff.ccgt.settings.TunerViewMode
 import de.fff.ccgt.domain.model.Note
 import de.fff.ccgt.domain.model.NoteName
@@ -519,6 +520,32 @@ class TunerViewModelTest {
         }
 
     @Test
+    fun `terminal font color change updates state and persists`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+            val color = 0xFFFFC857.toInt()
+
+            viewModel.onEvent(TunerUiEvent.TerminalFontColorChanged(color))
+            advanceUntilIdle()
+
+            assertEquals(color, viewModel.uiState.value.terminalFontColor)
+            assertEquals(listOf(color), settingsRepository.savedTerminalFontColors)
+        }
+
+    @Test
+    fun `stored terminal font color is loaded on initialization`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val color = 0xFF66D9FF.toInt()
+            settingsRepository.setInitialTerminalFontColor(color)
+
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            assertEquals(color, viewModel.uiState.value.terminalFontColor)
+        }
+
+    @Test
     fun `noise attenuation change updates state, applies to audio, and persists`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModel()
@@ -697,15 +724,18 @@ private class FakeSettingsRepository(
     private val viewModeFlow = MutableStateFlow(TunerViewMode.NEEDLE)
     private val keepScreenOnFlow = MutableStateFlow(false)
     private val noiseAttenuationFlow = MutableStateFlow(NoiseAttenuation.DEFAULT_PERCENT)
+    private val terminalFontColorFlow = MutableStateFlow(TerminalStyle.DEFAULT_FONT_COLOR_ARGB)
 
     override val referenceA4Hz: Flow<Double> = referenceFlow.asStateFlow()
     override val viewMode: Flow<TunerViewMode> = viewModeFlow.asStateFlow()
     override val keepScreenOn: Flow<Boolean> = keepScreenOnFlow.asStateFlow()
     override val noiseAttenuationPercent: Flow<Float> = noiseAttenuationFlow.asStateFlow()
+    override val terminalFontColor: Flow<Int> = terminalFontColorFlow.asStateFlow()
     val savedValues = mutableListOf<Double>()
     val savedViewModes = mutableListOf<TunerViewMode>()
     val savedKeepScreenOn = mutableListOf<Boolean>()
     val savedNoiseAttenuation = mutableListOf<Float>()
+    val savedTerminalFontColors = mutableListOf<Int>()
 
     override suspend fun setReferenceA4Hz(referenceA4Hz: Double) {
         savedValues += referenceA4Hz
@@ -727,6 +757,11 @@ private class FakeSettingsRepository(
         noiseAttenuationFlow.value = percent
     }
 
+    override suspend fun setTerminalFontColor(colorArgb: Int) {
+        savedTerminalFontColors += colorArgb
+        terminalFontColorFlow.value = colorArgb
+    }
+
     fun setInitialReference(referenceA4Hz: Double) {
         referenceFlow.value = referenceA4Hz
     }
@@ -741,5 +776,9 @@ private class FakeSettingsRepository(
 
     fun setInitialNoiseAttenuation(percent: Float) {
         noiseAttenuationFlow.value = percent
+    }
+
+    fun setInitialTerminalFontColor(colorArgb: Int) {
+        terminalFontColorFlow.value = colorArgb
     }
 }

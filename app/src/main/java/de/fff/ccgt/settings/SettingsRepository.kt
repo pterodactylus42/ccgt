@@ -7,6 +7,7 @@ interface SettingsRepository {
     val viewMode: Flow<TunerViewMode>
     val keepScreenOn: Flow<Boolean>
     val noiseAttenuationPercent: Flow<Float>
+    val terminalFontColor: Flow<Int>
 
     suspend fun setReferenceA4Hz(referenceA4Hz: Double)
 
@@ -15,4 +16,6 @@ interface SettingsRepository {
     suspend fun setKeepScreenOn(enabled: Boolean)
 
     suspend fun setNoiseAttenuationPercent(percent: Float)
+
+    suspend fun setTerminalFontColor(colorArgb: Int)
 }

@@ -5,11 +5,18 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -26,11 +33,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import de.fff.ccgt.R
+import de.fff.ccgt.settings.TerminalStyle
 import de.fff.ccgt.settings.TunerViewMode
 import de.fff.ccgt.domain.model.NoiseAttenuation
 import de.fff.ccgt.domain.model.TuningTarget
@@ -42,10 +57,12 @@ fun SettingsDialog(
     noiseAttenuationPercent: Float,
     viewMode: TunerViewMode,
     keepScreenOn: Boolean,
+    terminalFontColor: Int,
     onReferenceChanged: (Double) -> Unit,
     onNoiseAttenuationChanged: (Float) -> Unit,
     onViewModeChanged: (TunerViewMode) -> Unit,
     onKeepScreenOnChanged: (Boolean) -> Unit,
+    onTerminalFontColorChanged: (Int) -> Unit,
     onResetSpectralProfiles: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -125,6 +142,31 @@ fun SettingsDialog(
                             onKeepScreenOnChanged(enabled)
                         }
                     )
+                }
+                Text(
+                    text = stringResource(R.string.settings_terminal),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = stringResource(R.string.settings_terminal_color_body),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                TerminalColorPreview(terminalFontColor)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    TERMINAL_COLOR_OPTIONS.forEach { option ->
+                        TerminalColorSwatch(
+                            color = Color(option.argb),
+                            label = stringResource(option.labelRes),
+                            selected = terminalFontColor == option.argb,
+                            onClick = {
+                                performHaptic()
+                                onTerminalFontColorChanged(option.argb)
+                            }
+                        )
+                    }
                 }
                 Text(
                     text = stringResource(R.string.settings_reference_pitch),
@@ -298,3 +340,60 @@ private val NOISE_ATTENUATION_SLIDER_STEPS =
     ((NoiseAttenuation.MAX_PERCENT - NoiseAttenuation.MIN_PERCENT) / NoiseAttenuation.STEP_PERCENT)
         .roundToInt() - 1
 private const val SETTINGS_HAPTIC_DURATION_MS = 8L
+
+@Composable
+private fun TerminalColorPreview(colorArgb: Int) {
+    Text(
+        text = stringResource(R.string.terminal_prompt),
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.Black)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        color = Color(colorArgb),
+        fontFamily = FontFamily.Monospace,
+        fontSize = 11.sp
+    )
+}
+
+@Composable
+private fun TerminalColorSwatch(
+    color: Color,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .clip(CircleShape)
+            .background(color)
+            .border(
+                width = if (selected) 3.dp else 1.dp,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.outline
+                },
+                shape = CircleShape
+            )
+            .clickable(onClick = onClick)
+            .semantics {
+                contentDescription = label
+                this.selected = selected
+            }
+    )
+}
+
+private data class TerminalColorOption(
+    val argb: Int,
+    val labelRes: Int
+)
+
+private val TERMINAL_COLOR_OPTIONS = listOf(
+    TerminalColorOption(TerminalStyle.FONT_COLOR_OPTIONS[0], R.string.terminal_color_green),
+    TerminalColorOption(TerminalStyle.FONT_COLOR_OPTIONS[1], R.string.terminal_color_amber),
+    TerminalColorOption(TerminalStyle.FONT_COLOR_OPTIONS[2], R.string.terminal_color_cyan),
+    TerminalColorOption(TerminalStyle.FONT_COLOR_OPTIONS[3], R.string.terminal_color_magenta),
+    TerminalColorOption(TerminalStyle.FONT_COLOR_OPTIONS[4], R.string.terminal_color_white),
+    TerminalColorOption(TerminalStyle.FONT_COLOR_OPTIONS[5], R.string.terminal_color_red)
+)

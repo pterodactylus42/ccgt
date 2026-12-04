@@ -1,6 +1,7 @@
 package de.fff.ccgt.ui.tuner
 
 import de.fff.ccgt.audio.spectral.SpectralProfile
+import de.fff.ccgt.settings.TerminalStyle
 import de.fff.ccgt.settings.TunerViewMode
 import de.fff.ccgt.domain.model.NoiseAttenuation
 import de.fff.ccgt.domain.model.TuningState
@@ -26,6 +27,7 @@ data class TunerUiState(
     val isHistogramSlowScroll: Boolean = false,
     val viewMode: TunerViewMode = TunerViewMode.NEEDLE,
     val keepScreenOn: Boolean = false,
+    val terminalFontColor: Int = TerminalStyle.DEFAULT_FONT_COLOR_ARGB,
     val isListening: Boolean = false,
     val isPaused: Boolean = false,
     val isSettingsOpen: Boolean = false,

@@ -23,10 +23,12 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -103,83 +105,86 @@ internal fun TerminalTuningScreen(
         }
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(TerminalBackground)
-            .systemBarsPadding()
-            .padding(12.dp)
-            .clipToBounds()
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top
-            ) {
-                AsciiTuningFork(
-                    onLongClick = { onEvent(TunerUiEvent.ToggleTerminalMode) },
-                    longClickLabel = stringResource(R.string.action_exit_terminal),
-                    color = TerminalGreen
-                )
-                Spacer(Modifier.width(16.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    TerminalLine(stringResource(R.string.terminal_prompt))
-                    TerminalLine(terminalStatusLine(state))
-                    TerminalLine(terminalReadingLine(state))
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            TerminalLine("-".repeat(TERMINAL_DIVIDER_WIDTH))
-            val slowScroll = state.isHistogramSlowScroll
-            val speedLabel = if (slowScroll) "0.5x" else "1x"
-            val toggleSpeedLabel = stringResource(
-                if (slowScroll) {
-                    R.string.histogram_switch_to_normal_speed
-                } else {
-                    R.string.histogram_switch_to_slow_speed
-                }
-            )
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClickLabel = toggleSpeedLabel) {
-                        onEvent(TunerUiEvent.ToggleHistogramScrollSpeed)
+    val terminalColor = Color(state.terminalFontColor)
+    CompositionLocalProvider(LocalTerminalColor provides terminalColor) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(TerminalBackground)
+                .systemBarsPadding()
+                .padding(12.dp)
+                .clipToBounds()
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    AsciiTuningFork(
+                        onLongClick = { onEvent(TunerUiEvent.ToggleTerminalMode) },
+                        longClickLabel = stringResource(R.string.action_exit_terminal),
+                        color = terminalColor
+                    )
+                    Spacer(Modifier.width(16.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        TerminalLine(stringResource(R.string.terminal_prompt))
+                        TerminalLine(terminalStatusLine(state))
+                        TerminalLine(terminalReadingLine(state))
                     }
-            ) {
-                TerminalLine(stringResource(R.string.terminal_speed, speedLabel))
-                TerminalLine(terminalHistogramAxis())
-                TerminalLine(stringResource(R.string.terminal_legend))
-                val rows = remember(state.pitchHistory, slowScroll) {
-                    terminalHistogramLines(
-                        samples = state.pitchHistory,
-                        sampleSpacing = if (slowScroll) 2 else 1
+                }
+                Spacer(Modifier.height(8.dp))
+                TerminalLine("-".repeat(TERMINAL_DIVIDER_WIDTH))
+                val slowScroll = state.isHistogramSlowScroll
+                val speedLabel = if (slowScroll) "0.5x" else "1x"
+                val toggleSpeedLabel = stringResource(
+                    if (slowScroll) {
+                        R.string.histogram_switch_to_normal_speed
+                    } else {
+                        R.string.histogram_switch_to_slow_speed
+                    }
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClickLabel = toggleSpeedLabel) {
+                            onEvent(TunerUiEvent.ToggleHistogramScrollSpeed)
+                        }
+                ) {
+                    TerminalLine(stringResource(R.string.terminal_speed, speedLabel))
+                    TerminalLine(terminalHistogramAxis())
+                    TerminalLine(stringResource(R.string.terminal_legend))
+                    val rows = remember(state.pitchHistory, slowScroll) {
+                        terminalHistogramLines(
+                            samples = state.pitchHistory,
+                            sampleSpacing = if (slowScroll) 2 else 1
+                        )
+                    }
+                    if (rows.isEmpty()) {
+                        TerminalLine(stringResource(R.string.terminal_waiting))
+                    } else {
+                        TerminalLine(rows.joinToString(separator = "\n"))
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                TerminalLine(stringResource(R.string.terminal_exit_hint))
+            }
+
+            if (showFiglet) {
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val figletHeight = 54.dp
+                    val offsetY = maxHeight - (maxHeight + figletHeight) * figletProgress.value
+                    Text(
+                        text = figlet,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .offset(y = offsetY),
+                        color = terminalColor,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        lineHeight = 10.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
-                if (rows.isEmpty()) {
-                    TerminalLine(stringResource(R.string.terminal_waiting))
-                } else {
-                    TerminalLine(rows.joinToString(separator = "\n"))
-                }
-            }
-            Spacer(Modifier.weight(1f))
-            TerminalLine(stringResource(R.string.terminal_exit_hint))
-        }
-
-        if (showFiglet) {
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val figletHeight = 54.dp
-                val offsetY = maxHeight - (maxHeight + figletHeight) * figletProgress.value
-                Text(
-                    text = figlet,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .offset(y = offsetY),
-                    color = TerminalGreen,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 10.sp,
-                    lineHeight = 10.sp,
-                    fontWeight = FontWeight.Bold
-                )
             }
         }
     }
@@ -190,7 +195,7 @@ private fun TerminalLine(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         modifier = modifier,
-        color = TerminalGreen,
+        color = LocalTerminalColor.current,
         fontFamily = FontFamily.Monospace,
         fontSize = 9.sp,
         lineHeight = 11.sp,
@@ -228,6 +233,7 @@ private fun terminalReadingLine(state: TunerUiState): String {
 
 private val TerminalBackground = Color(0xFF050805)
 private val TerminalGreen = Color(0xFF4CFF7A)
+private val LocalTerminalColor = compositionLocalOf { TerminalGreen }
 private const val FIGLET_TRAVERSAL_MILLIS = 1_600
 private const val TERMINAL_DIVIDER_WIDTH = 48
 

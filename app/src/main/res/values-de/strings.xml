@@ -90,6 +90,14 @@
     <string name="view_console">Konsole</string>
     <string name="settings_keep_screen_on">Bildschirm eingeschaltet lassen</string>
     <string name="settings_keep_screen_on_body">Verhindert, dass das Display während des Stimmens ausgeschaltet wird.</string>
+    <string name="settings_terminal">Terminal</string>
+    <string name="settings_terminal_color_body">Wähle die Schriftfarbe für die Konsolen- und die versteckte Terminal-Ansicht.</string>
+    <string name="terminal_color_green">Grün</string>
+    <string name="terminal_color_amber">Bernstein</string>
+    <string name="terminal_color_cyan">Cyan</string>
+    <string name="terminal_color_magenta">Magenta</string>
+    <string name="terminal_color_white">Weiß</string>
+    <string name="terminal_color_red">Rot</string>
     <string name="settings_reference_pitch">Referenztonhöhe</string>
     <string name="settings_reference_pitch_body">Stelle die Frequenz von A4 ein. Orchester verwenden häufig 440 Hz oder 442 Hz.</string>
     <string name="reference_a4_value">A4 = %1$d Hz</string>

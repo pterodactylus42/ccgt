@@ -9,6 +9,7 @@ import de.fff.ccgt.audio.PitchSource
 import de.fff.ccgt.audio.spectral.SpectralProfile
 import de.fff.ccgt.audio.spectral.SpectralProfiler
 import de.fff.ccgt.settings.SettingsRepository
+import de.fff.ccgt.settings.TerminalStyle
 import de.fff.ccgt.settings.TunerViewMode
 import de.fff.ccgt.domain.model.NoiseAttenuation
 import de.fff.ccgt.domain.model.PitchReading
@@ -74,6 +75,14 @@ class TunerViewModel(
                 .catch { emit(NoiseAttenuation.DEFAULT_PERCENT) }
                 .collect { percent ->
                     applyNoiseAttenuation(percent, persist = false)
+                }
+        }
+
+        viewModelScope.launch {
+            settingsRepository.terminalFontColor
+                .catch { emit(TerminalStyle.DEFAULT_FONT_COLOR_ARGB) }
+                .collect { colorArgb ->
+                    applyTerminalFontColor(colorArgb, persist = false)
                 }
         }
 
@@ -148,6 +157,8 @@ class TunerViewModel(
                 selectSpectrumFrequency(event.frequencyHz)
             is TunerUiEvent.KeepScreenOnChanged ->
                 applyKeepScreenOn(event.enabled, persist = true)
+            is TunerUiEvent.TerminalFontColorChanged ->
+                applyTerminalFontColor(event.colorArgb, persist = true)
             TunerUiEvent.ResetSpectralProfiles -> spectralProfiler.reset()
             TunerUiEvent.ToggleSpectrumScale -> _uiState.update { state ->
                 state.copy(isSpectrumLogScale = !state.isSpectrumLogScale)
@@ -402,6 +413,19 @@ class TunerViewModel(
         if (persist) {
             viewModelScope.launch {
                 runCatching { settingsRepository.setKeepScreenOn(enabled) }
+            }
+        }
+    }
+
+    private fun applyTerminalFontColor(colorArgb: Int, persist: Boolean) {
+        val normalized = TerminalStyle.normalizeFontColor(colorArgb)
+        _uiState.update { state ->
+            state.copy(terminalFontColor = normalized)
+        }
+
+        if (persist) {
+            viewModelScope.launch {
+                runCatching { settingsRepository.setTerminalFontColor(normalized) }
             }
         }
     }

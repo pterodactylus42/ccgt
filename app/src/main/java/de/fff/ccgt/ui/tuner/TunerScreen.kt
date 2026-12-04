@@ -115,6 +115,7 @@ fun TunerScreen(
             noiseAttenuationPercent = state.noiseAttenuationPercent,
             viewMode = state.viewMode,
             keepScreenOn = state.keepScreenOn,
+            terminalFontColor = state.terminalFontColor,
             onReferenceChanged = { referenceA4Hz ->
                 onEvent(TunerUiEvent.ReferenceFrequencyChanged(referenceA4Hz))
             },
@@ -126,6 +127,9 @@ fun TunerScreen(
             },
             onKeepScreenOnChanged = { enabled ->
                 onEvent(TunerUiEvent.KeepScreenOnChanged(enabled))
+            },
+            onTerminalFontColorChanged = { colorArgb ->
+                onEvent(TunerUiEvent.TerminalFontColorChanged(colorArgb))
             },
             onResetSpectralProfiles = {
                 onEvent(TunerUiEvent.ResetSpectralProfiles)
@@ -190,6 +194,7 @@ private fun TuningContent(
                 isPaused = state.isPaused,
                 detectedFrequencyHz = state.detectedFrequencyHz,
                 referenceA4Hz = state.referenceA4Hz,
+                fontColor = Color(state.terminalFontColor),
                 modifier = Modifier.fillMaxWidth()
             )
         }
