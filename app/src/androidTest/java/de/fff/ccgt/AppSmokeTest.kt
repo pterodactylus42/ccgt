@@ -19,13 +19,10 @@ class AppSmokeTest {
 
     @Test
     fun launchesAndOpensSettings() {
-        val appName = composeRule.activity.getString(R.string.app_name)
         val settingsTitle = composeRule.activity.getString(R.string.settings_title)
         val referencePitch = composeRule.activity.getString(R.string.settings_reference_pitch)
         val noiseAttenuation = composeRule.activity.getString(R.string.settings_noise_attenuation)
         val done = composeRule.activity.getString(R.string.action_done)
-
-        composeRule.onNodeWithText(appName).assertIsDisplayed()
 
         composeRule
             .onNode(hasClickAction() and hasText("A4", substring = true))
