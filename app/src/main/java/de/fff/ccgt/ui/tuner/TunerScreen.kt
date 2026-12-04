@@ -76,7 +76,8 @@ fun TunerScreen(
                 title = {
                     AsciiTuningFork(
                         onLongClick = { onEvent(TunerUiEvent.ToggleTerminalMode) },
-                        longClickLabel = stringResource(R.string.action_open_terminal)
+                        longClickLabel = stringResource(R.string.action_open_terminal),
+                        blink = true
                     )
                 },
                 actions = {

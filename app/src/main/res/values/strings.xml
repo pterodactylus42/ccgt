@@ -26,7 +26,7 @@
     <string name="action_resume">Resume</string>
     <string name="action_try_again">Try again</string>
     <string name="action_done">Done</string>
-    <string name="action_open_terminal">Open terminal</string>
+    <string name="action_open_terminal">Alternate display</string>
     <string name="action_exit_terminal">Exit terminal</string>
     <string name="terminal_prompt">ccgt@tuner:~$ pitch --histogram</string>
     <string name="terminal_waiting">waiting for pitch...</string>
@@ -92,8 +92,8 @@
     <string name="view_console">Console</string>
     <string name="settings_keep_screen_on">Keep screen on</string>
     <string name="settings_keep_screen_on_body">Prevents the display from turning off while tuning.</string>
-    <string name="settings_terminal">Terminal</string>
-    <string name="settings_terminal_color_body">Choose the font color for the console and hidden terminal views.</string>
+    <string name="settings_terminal">Console</string>
+    <string name="settings_terminal_color_body">Choose the font color for the console view.</string>
     <string name="terminal_color_green">Green</string>
     <string name="terminal_color_amber">Amber</string>
     <string name="terminal_color_cyan">Cyan</string>

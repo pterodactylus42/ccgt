@@ -344,7 +344,7 @@ private const val SETTINGS_HAPTIC_DURATION_MS = 8L
 @Composable
 private fun TerminalColorPreview(colorArgb: Int) {
     Text(
-        text = stringResource(R.string.terminal_prompt),
+        text = stringResource(R.string.console_header),
         modifier = Modifier
             .fillMaxWidth()
             .background(Color.Black)
