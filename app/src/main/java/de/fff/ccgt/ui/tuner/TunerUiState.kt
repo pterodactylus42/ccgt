@@ -29,6 +29,7 @@ data class TunerUiState(
     val isListening: Boolean = false,
     val isPaused: Boolean = false,
     val isSettingsOpen: Boolean = false,
+    val isTerminalMode: Boolean = false,
     val isNoiseRepairFeedbackVisible: Boolean = false,
     val errorMessage: String? = null
 ) {

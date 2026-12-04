@@ -367,6 +367,23 @@ class TunerViewModelTest {
     }
 
     @Test
+    fun `terminal mode toggles and closes settings`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            viewModel.onEvent(TunerUiEvent.OpenSettings)
+            viewModel.onEvent(TunerUiEvent.ToggleTerminalMode)
+
+            assertTrue(viewModel.uiState.value.isTerminalMode)
+            assertFalse(viewModel.uiState.value.isSettingsOpen)
+
+            viewModel.onEvent(TunerUiEvent.ToggleTerminalMode)
+
+            assertFalse(viewModel.uiState.value.isTerminalMode)
+        }
+
+    @Test
     fun `view mode change updates state and persists`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModel()

@@ -133,6 +133,12 @@ class TunerViewModel(
             TunerUiEvent.ToggleListening -> toggleListening()
             TunerUiEvent.OpenSettings -> _uiState.update { it.copy(isSettingsOpen = true) }
             TunerUiEvent.DismissSettings -> _uiState.update { it.copy(isSettingsOpen = false) }
+            TunerUiEvent.ToggleTerminalMode -> _uiState.update { state ->
+                state.copy(
+                    isTerminalMode = !state.isTerminalMode,
+                    isSettingsOpen = false
+                )
+            }
             is TunerUiEvent.ReferenceFrequencyChanged ->
                 applyReference(event.referenceA4Hz, persist = true)
             is TunerUiEvent.NoiseAttenuationChanged ->

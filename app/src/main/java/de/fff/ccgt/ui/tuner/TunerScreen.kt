@@ -58,13 +58,27 @@ fun TunerScreen(
     onOpenAppSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    if (state.isTerminalMode) {
+        TerminalTuningScreen(
+            state = state,
+            onEvent = onEvent,
+            modifier = modifier
+        )
+        return
+    }
+
     val context = LocalContext.current
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { AsciiTuningFork() },
+                title = {
+                    AsciiTuningFork(
+                        onLongClick = { onEvent(TunerUiEvent.ToggleTerminalMode) },
+                        longClickLabel = stringResource(R.string.action_open_terminal)
+                    )
+                },
                 actions = {
                     TextButton(onClick = { onEvent(TunerUiEvent.OpenSettings) }) {
                         Text(

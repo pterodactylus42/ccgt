@@ -24,6 +24,13 @@
     <string name="action_resume">Fortsetzen</string>
     <string name="action_try_again">Erneut versuchen</string>
     <string name="action_done">Fertig</string>
+    <string name="action_open_terminal">Terminal öffnen</string>
+    <string name="action_exit_terminal">Terminal beenden</string>
+    <string name="terminal_prompt">ccgt@tuner:~$ pitch --histogram</string>
+    <string name="terminal_waiting">warte auf Ton...</string>
+    <string name="terminal_speed">Geschwindigkeit: %1$s  Histogramm antippen zum Ändern</string>
+    <string name="terminal_legend">* daneben   # gestimmt</string>
+    <string name="terminal_exit_hint">Stimmgabel lange drücken oder Zurück zum Beenden</string>
 
     <string name="permission_title">Mikrofonzugriff</string>
     <string name="permission_body">CCGT hört jeweils einen Ton, um anzuzeigen, wie weit er von der Zieltonhöhe entfernt ist. Audio wird auf diesem Gerät verarbeitet und nie aufgezeichnet.</string>

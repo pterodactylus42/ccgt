@@ -26,6 +26,13 @@
     <string name="action_resume">Resume</string>
     <string name="action_try_again">Try again</string>
     <string name="action_done">Done</string>
+    <string name="action_open_terminal">Open terminal</string>
+    <string name="action_exit_terminal">Exit terminal</string>
+    <string name="terminal_prompt">ccgt@tuner:~$ pitch --histogram</string>
+    <string name="terminal_waiting">waiting for pitch...</string>
+    <string name="terminal_speed">speed: %1$s  tap histogram to change</string>
+    <string name="terminal_legend">* off pitch   # in tune</string>
+    <string name="terminal_exit_hint">long-press the tuning fork or press back to exit</string>
 
     <string name="permission_title">Microphone access</string>
     <string name="permission_body">CCGT listens to one note at a time to show how far it is from the target pitch. Audio is processed on this device and is never recorded.</string>
