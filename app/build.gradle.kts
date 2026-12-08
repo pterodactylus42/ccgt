@@ -13,8 +13,8 @@ android {
         applicationId = "de.fff.ccgt"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1201
-        versionName = "2.01"
+        versionCode = 1202
+        versionName = "2.02"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
