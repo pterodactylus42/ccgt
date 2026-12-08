@@ -3,6 +3,7 @@ package de.fff.ccgt.tuner
 import de.fff.ccgt.audio.AudioFocusChange
 import de.fff.ccgt.audio.AudioFocusController
 import de.fff.ccgt.audio.PitchSource
+import de.fff.ccgt.audio.SpectrumFrame
 import de.fff.ccgt.audio.spectral.SpectralProfile
 import de.fff.ccgt.audio.spectral.SpectralProfiler
 import de.fff.ccgt.settings.SettingsRepository
@@ -30,6 +31,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -368,20 +371,47 @@ class TunerViewModelTest {
     }
 
     @Test
-    fun `terminal mode toggles and closes settings`() =
+    fun `legacy mode toggles, closes settings, and controls the spectrum`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+            assertFalse(pitchSource.spectrumEnabled)
+
+            viewModel.onEvent(TunerUiEvent.OpenSettings)
+            viewModel.onEvent(TunerUiEvent.ToggleLegacyMode)
+
+            assertTrue(viewModel.uiState.value.isLegacyMode)
+            assertFalse(viewModel.uiState.value.isSettingsOpen)
+            assertTrue(pitchSource.spectrumEnabled)
+
+            val frame = SpectrumFrame(
+                sampleRateHz = 48_000,
+                magnitudes = floatArrayOf(0f, 1f, 0.5f)
+            )
+            pitchSource.emitSpectrum(frame)
+            advanceUntilIdle()
+
+            assertSame(frame, viewModel.uiState.value.spectrumFrame)
+
+            viewModel.onEvent(TunerUiEvent.ToggleLegacyMode)
+
+            assertFalse(viewModel.uiState.value.isLegacyMode)
+            assertFalse(pitchSource.spectrumEnabled)
+            assertNull(viewModel.uiState.value.spectrumFrame)
+        }
+
+    @Test
+    fun `spectrum frames are ignored outside legacy mode`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModel()
             advanceUntilIdle()
 
-            viewModel.onEvent(TunerUiEvent.OpenSettings)
-            viewModel.onEvent(TunerUiEvent.ToggleTerminalMode)
+            pitchSource.emitSpectrum(
+                SpectrumFrame(sampleRateHz = 48_000, magnitudes = floatArrayOf(0f, 1f))
+            )
+            advanceUntilIdle()
 
-            assertTrue(viewModel.uiState.value.isTerminalMode)
-            assertFalse(viewModel.uiState.value.isSettingsOpen)
-
-            viewModel.onEvent(TunerUiEvent.ToggleTerminalMode)
-
-            assertFalse(viewModel.uiState.value.isTerminalMode)
+            assertNull(viewModel.uiState.value.spectrumFrame)
         }
 
     @Test
@@ -629,11 +659,16 @@ private class FakePitchSource : PitchSource {
 
     private val readingsFlow = MutableSharedFlow<PitchReading?>(extraBufferCapacity = 128)
     private val errorsFlow = MutableSharedFlow<Throwable>(extraBufferCapacity = 4)
+    private val spectrumFlow = MutableSharedFlow<SpectrumFrame>(extraBufferCapacity = 8)
 
     override val readings: Flow<PitchReading?> = readingsFlow.asSharedFlow()
     override val errors: Flow<Throwable> = errorsFlow.asSharedFlow()
+    override val spectrumFrames: Flow<SpectrumFrame> = spectrumFlow.asSharedFlow()
 
     var started = false
+        private set
+
+    var spectrumEnabled = false
         private set
 
     val attenuationPercents = mutableListOf<Float>()
@@ -650,12 +685,20 @@ private class FakePitchSource : PitchSource {
         attenuationPercents += percent
     }
 
+    override fun setSpectrumEnabled(enabled: Boolean) {
+        spectrumEnabled = enabled
+    }
+
     fun emitReading(reading: PitchReading?) {
         readingsFlow.tryEmit(reading)
     }
 
     fun emitError(throwable: Throwable) {
         errorsFlow.tryEmit(throwable)
+    }
+
+    fun emitSpectrum(frame: SpectrumFrame) {
+        spectrumFlow.tryEmit(frame)
     }
 }
 

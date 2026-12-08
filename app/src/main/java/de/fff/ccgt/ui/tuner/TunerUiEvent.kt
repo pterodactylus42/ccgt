@@ -9,7 +9,7 @@ sealed interface TunerUiEvent {
 
     data object DismissSettings : TunerUiEvent
 
-    data object ToggleTerminalMode : TunerUiEvent
+    data object ToggleLegacyMode : TunerUiEvent
 
     data class ReferenceFrequencyChanged(val referenceA4Hz: Double) : TunerUiEvent
 

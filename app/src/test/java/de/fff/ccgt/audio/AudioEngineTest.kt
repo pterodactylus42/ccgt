@@ -192,6 +192,40 @@ class AudioEngineTest {
     }
 
     @Test
+    fun emitsSpectrumFramesOnlyWhileEnabled() = runBlocking {
+        val source = FakeAudioSource()
+        val engine = AudioEngine({ source })
+        val frames = mutableListOf<SpectrumFrame>()
+        val collector = launch(Dispatchers.Unconfined) {
+            engine.spectrumFrames.collect { frame -> frames += frame }
+        }
+
+        engine.start()
+        feed(source, TestSignals.sine(440.0, chunkSize * 4, sampleRateHz))
+        yield()
+
+        assertTrue(frames.isEmpty())
+
+        engine.setSpectrumEnabled(true)
+        feed(source, TestSignals.sine(440.0, chunkSize * 4, sampleRateHz))
+        yield()
+
+        assertTrue(frames.isNotEmpty())
+        assertEquals(sampleRateHz, frames.first().sampleRateHz)
+        assertTrue(frames.first().magnitudes.isNotEmpty())
+
+        engine.setSpectrumEnabled(false)
+        frames.clear()
+        feed(source, TestSignals.sine(440.0, chunkSize * 4, sampleRateHz))
+        yield()
+
+        assertTrue(frames.isEmpty())
+
+        engine.stop()
+        collector.cancel()
+    }
+
+    @Test
     fun appliesNoiseAttenuationPercentToActiveAndFutureFilters() {
         val source = FakeAudioSource()
         val filter = TrackingNoiseFilter()

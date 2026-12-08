@@ -93,6 +93,20 @@ class TunerViewModel(
         }
 
         viewModelScope.launch {
+            pitchSource.spectrumFrames
+                .catch { }
+                .collect { frame ->
+                    _uiState.update { state ->
+                        if (state.isLegacyMode) {
+                            state.copy(spectrumFrame = frame)
+                        } else {
+                            state
+                        }
+                    }
+                }
+        }
+
+        viewModelScope.launch {
             pitchSource.readings
                 .catch { throwable -> handleAudioError(throwable) }
                 .collect { reading ->
@@ -142,12 +156,7 @@ class TunerViewModel(
             TunerUiEvent.ToggleListening -> toggleListening()
             TunerUiEvent.OpenSettings -> _uiState.update { it.copy(isSettingsOpen = true) }
             TunerUiEvent.DismissSettings -> _uiState.update { it.copy(isSettingsOpen = false) }
-            TunerUiEvent.ToggleTerminalMode -> _uiState.update { state ->
-                state.copy(
-                    isTerminalMode = !state.isTerminalMode,
-                    isSettingsOpen = false
-                )
-            }
+            TunerUiEvent.ToggleLegacyMode -> toggleLegacyMode()
             is TunerUiEvent.ReferenceFrequencyChanged ->
                 applyReference(event.referenceA4Hz, persist = true)
             is TunerUiEvent.NoiseAttenuationChanged ->
@@ -211,6 +220,7 @@ class TunerViewModel(
     }
 
     override fun onCleared() {
+        runCatching { pitchSource.setSpectrumEnabled(false) }
         runCatching { pitchSource.stop() }
         audioFocusController.abandonFocus()
         super.onCleared()
@@ -229,6 +239,18 @@ class TunerViewModel(
     private fun cancelNoiseRepairFeedback() {
         noiseRepairFeedbackJob?.cancel()
         noiseRepairFeedbackJob = null
+    }
+
+    private fun toggleLegacyMode() {
+        val enabled = !_uiState.value.isLegacyMode
+        runCatching { pitchSource.setSpectrumEnabled(enabled) }
+        _uiState.update { state ->
+            state.copy(
+                isLegacyMode = enabled,
+                isSettingsOpen = false,
+                spectrumFrame = if (enabled) state.spectrumFrame else null
+            )
+        }
     }
 
     private fun toggleListening() {
@@ -262,6 +284,7 @@ class TunerViewModel(
                     detectedFrequencyHz = null,
                     audioFrameRate = null,
                     pitchHistory = emptyList(),
+                    spectrumFrame = null,
                     isNoiseRepairFeedbackVisible = false,
                     errorMessage = "Audio focus is unavailable. Stop other audio and try again."
                 )
@@ -282,6 +305,7 @@ class TunerViewModel(
                 detectedFrequencyHz = null,
                 audioFrameRate = null,
                 pitchHistory = emptyList(),
+                spectrumFrame = null,
                 isNoiseRepairFeedbackVisible = false,
                 errorMessage = null
             )
@@ -305,6 +329,7 @@ class TunerViewModel(
                 detectedFrequencyHz = null,
                 audioFrameRate = null,
                 pitchHistory = emptyList(),
+                spectrumFrame = null,
                 isNoiseRepairFeedbackVisible = false
             )
         }
@@ -481,6 +506,7 @@ class TunerViewModel(
                 detectedFrequencyHz = null,
                 audioFrameRate = null,
                 pitchHistory = emptyList(),
+                spectrumFrame = null,
                 isNoiseRepairFeedbackVisible = false,
                 errorMessage = throwable.message
                     ?.takeIf { message -> message.isNotBlank() }

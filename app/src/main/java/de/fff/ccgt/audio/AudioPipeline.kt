@@ -4,6 +4,8 @@ import de.fff.ccgt.audio.spectral.InMemorySpectralProfileStore
 import de.fff.ccgt.audio.spectral.SpectralFilter
 import de.fff.ccgt.audio.spectral.SpectralNegativeFilter
 import de.fff.ccgt.audio.spectral.SpectralProfiler
+import de.fff.ccgt.audio.spectral.SpectralTransform
+import de.fff.ccgt.audio.spectral.nextPowerOfTwo
 import de.fff.ccgt.domain.model.PitchReading
 import kotlin.collections.plusAssign
 
@@ -31,6 +33,17 @@ class AudioPipeline(
     private var filledSamples = 0
     private var nextFrameTimestampNanos = 0L
     private val hopDurationNanos = hopSize * NANOS_PER_SECOND / sampleRateHz
+    private var spectrumTransform: SpectralTransform? = null
+
+    @Volatile
+    private var spectrumEnabled = false
+
+    @Volatile
+    var spectrumListener: ((SpectrumFrame) -> Unit)? = null
+
+    fun setSpectrumEnabled(enabled: Boolean) {
+        spectrumEnabled = enabled
+    }
 
     fun process(samples: FloatArray): List<PitchReading?> {
         if (samples.isEmpty()) return emptyList()
@@ -69,6 +82,7 @@ class AudioPipeline(
 
         frame.copyInto(analysisBuffer)
         val hasSignal = preprocessor.process(analysisBuffer)
+        emitSpectrumFrame()
         val reading = if (hasSignal) detector.detect(analysisBuffer, sampleRateHz) else null
 
         val selectedReading = when {
@@ -106,6 +120,19 @@ class AudioPipeline(
             }
         }
         return smoother.smooth(selectedReading, timestampNanos)
+    }
+
+    private fun emitSpectrumFrame() {
+        if (!spectrumEnabled) return
+        val listener = spectrumListener ?: return
+        val transform = spectrumTransform
+            ?: SpectralTransform(nextPowerOfTwo(frameSize)).also { spectrumTransform = it }
+        listener(
+            SpectrumFrame(
+                sampleRateHz = sampleRateHz,
+                magnitudes = transform.analyze(analysisBuffer).magnitudes()
+            )
+        )
     }
 
     private fun shiftFrame() {

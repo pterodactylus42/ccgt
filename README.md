@@ -11,7 +11,8 @@
   * Classic Needle View
   * Pitch Histogram
   * Spectrum Viewer
-  * Console View of the Pitch (legacy)
+  * Console View of the Pitch
+* **Original v1.53 View:** Long-press the tuning fork on the main screen to open a faithful recreation of the classic black ccgt console, complete with live spectrum, ASCII pitch history, and calibration controls. Long-press the `ccgt` title or press Back to return.
 * **Customizable Reference:** Easily adjust the A4 reference frequency in the settings. Convenient presets for **440 Hz** and **442 Hz** are included.
 * **Noise-Resistant:** The app combines **DeepFilterNet** neural noise suppression with previously learned instrument profiles to maintain stable and accurate tuning in noisy environments.
 * **Adjustable Noise Attenuation:** Tune DeepFilterNet from **5% to 30% in 5% steps** in the settings to balance background-noise removal against natural instrument detail.

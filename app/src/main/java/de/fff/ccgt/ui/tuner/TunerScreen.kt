@@ -58,25 +58,44 @@ fun TunerScreen(
     onOpenAppSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (state.isTerminalMode) {
-        TerminalTuningScreen(
+    if (state.isLegacyMode) {
+        LegacyTuningScreen(
             state = state,
             onEvent = onEvent,
             modifier = modifier
         )
-        return
+    } else {
+        ModernTunerScreen(
+            state = state,
+            onEvent = onEvent,
+            onRequestMicrophonePermission = onRequestMicrophonePermission,
+            onOpenAppSettings = onOpenAppSettings,
+            modifier = modifier
+        )
     }
 
-    val context = LocalContext.current
+    if (state.isSettingsOpen) {
+        SettingsDialogHost(state = state, onEvent = onEvent)
+    }
+}
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ModernTunerScreen(
+    state: TunerUiState,
+    onEvent: (TunerUiEvent) -> Unit,
+    onRequestMicrophonePermission: () -> Unit,
+    onOpenAppSettings: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
                 title = {
                     AsciiTuningFork(
-                        onLongClick = { onEvent(TunerUiEvent.ToggleTerminalMode) },
-                        longClickLabel = stringResource(R.string.action_open_terminal),
+                        onLongClick = { onEvent(TunerUiEvent.ToggleLegacyMode) },
+                        longClickLabel = stringResource(R.string.action_open_legacy),
                         blink = true
                     )
                 },
@@ -109,36 +128,41 @@ fun TunerScreen(
             )
         }
     }
+}
 
-    if (state.isSettingsOpen) {
-        SettingsDialog(
-            referenceA4Hz = state.referenceA4Hz,
-            noiseAttenuationPercent = state.noiseAttenuationPercent,
-            viewMode = state.viewMode,
-            keepScreenOn = state.keepScreenOn,
-            terminalFontColor = state.terminalFontColor,
-            onReferenceChanged = { referenceA4Hz ->
-                onEvent(TunerUiEvent.ReferenceFrequencyChanged(referenceA4Hz))
-            },
-            onNoiseAttenuationChanged = { percent ->
-                onEvent(TunerUiEvent.NoiseAttenuationChanged(percent))
-            },
-            onViewModeChanged = { viewMode ->
-                onEvent(TunerUiEvent.ViewModeChanged(viewMode))
-            },
-            onKeepScreenOnChanged = { enabled ->
-                onEvent(TunerUiEvent.KeepScreenOnChanged(enabled))
-            },
-            onTerminalFontColorChanged = { colorArgb ->
-                onEvent(TunerUiEvent.TerminalFontColorChanged(colorArgb))
-            },
-            onResetSpectralProfiles = {
-                onEvent(TunerUiEvent.ResetSpectralProfiles)
-                showSpectraResetToast(context)
-            },
-            onDismiss = { onEvent(TunerUiEvent.DismissSettings) }
-        )
-    }
+@Composable
+private fun SettingsDialogHost(
+    state: TunerUiState,
+    onEvent: (TunerUiEvent) -> Unit
+) {
+    val context = LocalContext.current
+    SettingsDialog(
+        referenceA4Hz = state.referenceA4Hz,
+        noiseAttenuationPercent = state.noiseAttenuationPercent,
+        viewMode = state.viewMode,
+        keepScreenOn = state.keepScreenOn,
+        terminalFontColor = state.terminalFontColor,
+        onReferenceChanged = { referenceA4Hz ->
+            onEvent(TunerUiEvent.ReferenceFrequencyChanged(referenceA4Hz))
+        },
+        onNoiseAttenuationChanged = { percent ->
+            onEvent(TunerUiEvent.NoiseAttenuationChanged(percent))
+        },
+        onViewModeChanged = { viewMode ->
+            onEvent(TunerUiEvent.ViewModeChanged(viewMode))
+        },
+        onKeepScreenOnChanged = { enabled ->
+            onEvent(TunerUiEvent.KeepScreenOnChanged(enabled))
+        },
+        onTerminalFontColorChanged = { colorArgb ->
+            onEvent(TunerUiEvent.TerminalFontColorChanged(colorArgb))
+        },
+        onResetSpectralProfiles = {
+            onEvent(TunerUiEvent.ResetSpectralProfiles)
+            showSpectraResetToast(context)
+        },
+        onDismiss = { onEvent(TunerUiEvent.DismissSettings) }
+    )
 }
 
 @Composable

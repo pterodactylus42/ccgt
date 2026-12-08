@@ -1,5 +1,6 @@
 package de.fff.ccgt.ui.tuner
 
+import de.fff.ccgt.audio.SpectrumFrame
 import de.fff.ccgt.audio.spectral.SpectralProfile
 import de.fff.ccgt.settings.TerminalStyle
 import de.fff.ccgt.settings.TunerViewMode
@@ -21,6 +22,7 @@ data class TunerUiState(
     val detectedFrequencyHz: Double? = null,
     val audioFrameRate: Float? = null,
     val pitchHistory: List<PitchSample> = emptyList(),
+    val spectrumFrame: SpectrumFrame? = null,
     val spectralProfiles: List<SpectralProfile> = emptyList(),
     val selectedSpectrumFrequencyHz: Double? = null,
     val isSpectrumLogScale: Boolean = false,
@@ -31,7 +33,7 @@ data class TunerUiState(
     val isListening: Boolean = false,
     val isPaused: Boolean = false,
     val isSettingsOpen: Boolean = false,
-    val isTerminalMode: Boolean = false,
+    val isLegacyMode: Boolean = false,
     val isNoiseRepairFeedbackVisible: Boolean = false,
     val errorMessage: String? = null
 ) {

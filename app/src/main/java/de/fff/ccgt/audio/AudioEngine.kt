@@ -29,9 +29,15 @@ class AudioEngine(
         extraBufferCapacity = ERRORS_BUFFER_CAPACITY,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
+    private val spectrumFlow = MutableSharedFlow<SpectrumFrame>(
+        replay = 0,
+        extraBufferCapacity = SPECTRUM_BUFFER_CAPACITY,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
 
     override val readings: Flow<PitchReading?> = readingsFlow.asSharedFlow()
     override val errors: Flow<Throwable> = errorsFlow.asSharedFlow()
+    override val spectrumFrames: Flow<SpectrumFrame> = spectrumFlow.asSharedFlow()
 
     private val lock = Any()
     @Volatile
@@ -42,6 +48,7 @@ class AudioEngine(
     private var noiseFilterSampleRateHz: Int? = null
     private var noiseAttenuationPercent = NoiseAttenuation.DEFAULT_PERCENT
     private var noiseFilterDisabled = false
+    private var spectrumEnabled = false
 
     override fun start() {
         synchronized(lock) {
@@ -95,10 +102,21 @@ class AudioEngine(
         activeFilter?.setAttenuationLimitPercent(sanitized)
     }
 
+    override fun setSpectrumEnabled(enabled: Boolean) {
+        synchronized(lock) {
+            spectrumEnabled = enabled
+            pipeline?.setSpectrumEnabled(enabled)
+        }
+    }
+
     private fun handleSamples(samples: FloatArray, sampleRateHz: Int) {
         val components = synchronized(lock) {
             if (!running) return
-            val activePipeline = pipeline ?: pipelineFactory(sampleRateHz).also { pipeline = it }
+            val activePipeline = pipeline ?: pipelineFactory(sampleRateHz).also { created ->
+                created.spectrumListener = ::emitSpectrumFrame
+                created.setSpectrumEnabled(spectrumEnabled)
+                pipeline = created
+            }
             var staleFilter: NoiseFilter? = null
             if (noiseFilterSampleRateHz != sampleRateHz) {
                 staleFilter = noiseFilter
@@ -140,6 +158,12 @@ class AudioEngine(
         }
     }
 
+    private fun emitSpectrumFrame(frame: SpectrumFrame) {
+        if (running) {
+            spectrumFlow.tryEmit(frame)
+        }
+    }
+
     private fun disableNoiseFilter(filter: NoiseFilter) {
         synchronized(lock) {
             if (noiseFilter === filter) {
@@ -159,6 +183,7 @@ class AudioEngine(
     companion object {
         private const val READINGS_BUFFER_CAPACITY = 8
         private const val ERRORS_BUFFER_CAPACITY = 4
+        private const val SPECTRUM_BUFFER_CAPACITY = 4
     }
 }
 
