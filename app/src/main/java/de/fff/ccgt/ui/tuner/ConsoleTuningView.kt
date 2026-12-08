@@ -38,6 +38,7 @@ fun ConsoleTuningView(
     isPaused: Boolean,
     detectedFrequencyHz: Double?,
     referenceA4Hz: Double,
+    fontColor: Color,
     modifier: Modifier = Modifier
 ) {
     val noteText = tuning?.note?.displayName ?: stringResource(R.string.value_unknown)
@@ -48,12 +49,13 @@ fun ConsoleTuningView(
         ?: stringResource(R.string.value_unknown)
     val statusText = consoleStatusText(tuning, isListening, isPaused)
     val statusDescription = consoleStatusDescription(tuning, isListening, isPaused)
+    val dimColor = fontColor.copy(alpha = 0.55f)
     val statusColor = when (tuning?.status) {
-        TuningStatus.IN_TUNE -> ConsoleGreen
+        TuningStatus.IN_TUNE -> fontColor
         TuningStatus.FLAT,
-        TuningStatus.SHARP -> ConsoleAmber
+        TuningStatus.SHARP -> fontColor.copy(alpha = 0.8f)
 
-        null -> ConsoleDim
+        null -> dimColor
     }
     val accessibilityDescription = stringResource(
         R.string.console_description,
@@ -69,14 +71,14 @@ fun ConsoleTuningView(
         modifier = modifier
             .fillMaxWidth()
             .background(ConsoleBackground, shape)
-            .border(1.dp, ConsoleGreen.copy(alpha = 0.45f), shape)
+            .border(1.dp, fontColor.copy(alpha = 0.45f), shape)
             .padding(16.dp)
             .clearAndSetSemantics { contentDescription = accessibilityDescription },
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
             text = stringResource(R.string.console_header),
-            color = ConsoleGreen,
+            color = fontColor,
             fontFamily = FontFamily.Monospace,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
@@ -86,21 +88,25 @@ fun ConsoleTuningView(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(ConsoleGreen.copy(alpha = 0.45f))
+                .background(fontColor.copy(alpha = 0.45f))
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            ConsoleLine(stringResource(R.string.console_signal, frequencyText))
             ConsoleLine(
-                stringResource(R.string.console_reference, formatReference(referenceA4Hz))
+                text = stringResource(R.string.console_signal, frequencyText),
+                color = dimColor
+            )
+            ConsoleLine(
+                text = stringResource(R.string.console_reference, formatReference(referenceA4Hz)),
+                color = dimColor
             )
         }
         Spacer(Modifier.height(4.dp))
         FigletText(
             text = noteText,
-            color = ConsoleGreen,
+            color = fontColor,
             fontSize = noteFontSize,
             modifier = Modifier.fillMaxWidth()
         )
@@ -114,11 +120,15 @@ fun ConsoleTuningView(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            ConsoleLine(stringResource(R.string.console_cents, centsText))
+            ConsoleLine(
+                text = stringResource(R.string.console_cents, centsText),
+                color = dimColor
+            )
             ConsoleLine(
                 text = stringResource(
                     if (isListening) R.string.console_live else R.string.console_idle
-                )
+                ),
+                color = dimColor
             )
         }
     }
@@ -127,7 +137,7 @@ fun ConsoleTuningView(
 @Composable
 private fun ConsoleLine(
     text: String,
-    color: Color = ConsoleDim
+    color: Color
 ) {
     Text(
         text = text,
@@ -201,6 +211,3 @@ private fun consoleStatusDescription(
 }
 
 private val ConsoleBackground = Color(0xFF07120A)
-private val ConsoleGreen = Color(0xFF4CFF7A)
-private val ConsoleAmber = Color(0xFFFFC857)
-private val ConsoleDim = Color(0xFF3FA35F)

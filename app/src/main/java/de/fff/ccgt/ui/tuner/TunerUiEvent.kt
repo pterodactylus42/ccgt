@@ -9,6 +9,8 @@ sealed interface TunerUiEvent {
 
     data object DismissSettings : TunerUiEvent
 
+    data object ToggleLegacyMode : TunerUiEvent
+
     data class ReferenceFrequencyChanged(val referenceA4Hz: Double) : TunerUiEvent
 
     data class NoiseAttenuationChanged(val percent: Float) : TunerUiEvent
@@ -18,6 +20,8 @@ sealed interface TunerUiEvent {
     data class SpectrumFrequencySelected(val frequencyHz: Double) : TunerUiEvent
 
     data class KeepScreenOnChanged(val enabled: Boolean) : TunerUiEvent
+
+    data class TerminalFontColorChanged(val colorArgb: Int) : TunerUiEvent
 
     data object ResetSpectralProfiles : TunerUiEvent
 

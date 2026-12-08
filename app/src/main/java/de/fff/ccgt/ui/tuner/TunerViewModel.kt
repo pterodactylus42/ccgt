@@ -9,6 +9,7 @@ import de.fff.ccgt.audio.PitchSource
 import de.fff.ccgt.audio.spectral.SpectralProfile
 import de.fff.ccgt.audio.spectral.SpectralProfiler
 import de.fff.ccgt.settings.SettingsRepository
+import de.fff.ccgt.settings.TerminalStyle
 import de.fff.ccgt.settings.TunerViewMode
 import de.fff.ccgt.domain.model.NoiseAttenuation
 import de.fff.ccgt.domain.model.PitchReading
@@ -78,9 +79,31 @@ class TunerViewModel(
         }
 
         viewModelScope.launch {
+            settingsRepository.terminalFontColor
+                .catch { emit(TerminalStyle.DEFAULT_FONT_COLOR_ARGB) }
+                .collect { colorArgb ->
+                    applyTerminalFontColor(colorArgb, persist = false)
+                }
+        }
+
+        viewModelScope.launch {
             spectralProfiler.collectedProfiles.collect { profiles ->
                 applySpectralProfiles(profiles)
             }
+        }
+
+        viewModelScope.launch {
+            pitchSource.spectrumFrames
+                .catch { }
+                .collect { frame ->
+                    _uiState.update { state ->
+                        if (state.isLegacyMode) {
+                            state.copy(spectrumFrame = frame)
+                        } else {
+                            state
+                        }
+                    }
+                }
         }
 
         viewModelScope.launch {
@@ -133,6 +156,7 @@ class TunerViewModel(
             TunerUiEvent.ToggleListening -> toggleListening()
             TunerUiEvent.OpenSettings -> _uiState.update { it.copy(isSettingsOpen = true) }
             TunerUiEvent.DismissSettings -> _uiState.update { it.copy(isSettingsOpen = false) }
+            TunerUiEvent.ToggleLegacyMode -> toggleLegacyMode()
             is TunerUiEvent.ReferenceFrequencyChanged ->
                 applyReference(event.referenceA4Hz, persist = true)
             is TunerUiEvent.NoiseAttenuationChanged ->
@@ -142,6 +166,8 @@ class TunerViewModel(
                 selectSpectrumFrequency(event.frequencyHz)
             is TunerUiEvent.KeepScreenOnChanged ->
                 applyKeepScreenOn(event.enabled, persist = true)
+            is TunerUiEvent.TerminalFontColorChanged ->
+                applyTerminalFontColor(event.colorArgb, persist = true)
             TunerUiEvent.ResetSpectralProfiles -> spectralProfiler.reset()
             TunerUiEvent.ToggleSpectrumScale -> _uiState.update { state ->
                 state.copy(isSpectrumLogScale = !state.isSpectrumLogScale)
@@ -194,6 +220,7 @@ class TunerViewModel(
     }
 
     override fun onCleared() {
+        runCatching { pitchSource.setSpectrumEnabled(false) }
         runCatching { pitchSource.stop() }
         audioFocusController.abandonFocus()
         super.onCleared()
@@ -212,6 +239,18 @@ class TunerViewModel(
     private fun cancelNoiseRepairFeedback() {
         noiseRepairFeedbackJob?.cancel()
         noiseRepairFeedbackJob = null
+    }
+
+    private fun toggleLegacyMode() {
+        val enabled = !_uiState.value.isLegacyMode
+        runCatching { pitchSource.setSpectrumEnabled(enabled) }
+        _uiState.update { state ->
+            state.copy(
+                isLegacyMode = enabled,
+                isSettingsOpen = false,
+                spectrumFrame = if (enabled) state.spectrumFrame else null
+            )
+        }
     }
 
     private fun toggleListening() {
@@ -245,6 +284,7 @@ class TunerViewModel(
                     detectedFrequencyHz = null,
                     audioFrameRate = null,
                     pitchHistory = emptyList(),
+                    spectrumFrame = null,
                     isNoiseRepairFeedbackVisible = false,
                     errorMessage = "Audio focus is unavailable. Stop other audio and try again."
                 )
@@ -265,6 +305,7 @@ class TunerViewModel(
                 detectedFrequencyHz = null,
                 audioFrameRate = null,
                 pitchHistory = emptyList(),
+                spectrumFrame = null,
                 isNoiseRepairFeedbackVisible = false,
                 errorMessage = null
             )
@@ -288,6 +329,7 @@ class TunerViewModel(
                 detectedFrequencyHz = null,
                 audioFrameRate = null,
                 pitchHistory = emptyList(),
+                spectrumFrame = null,
                 isNoiseRepairFeedbackVisible = false
             )
         }
@@ -400,6 +442,19 @@ class TunerViewModel(
         }
     }
 
+    private fun applyTerminalFontColor(colorArgb: Int, persist: Boolean) {
+        val normalized = TerminalStyle.normalizeFontColor(colorArgb)
+        _uiState.update { state ->
+            state.copy(terminalFontColor = normalized)
+        }
+
+        if (persist) {
+            viewModelScope.launch {
+                runCatching { settingsRepository.setTerminalFontColor(normalized) }
+            }
+        }
+    }
+
     private fun applyNoiseAttenuation(percent: Float, persist: Boolean) {
         val sanitized = NoiseAttenuation.sanitize(percent)
         _uiState.update { state ->
@@ -451,6 +506,7 @@ class TunerViewModel(
                 detectedFrequencyHz = null,
                 audioFrameRate = null,
                 pitchHistory = emptyList(),
+                spectrumFrame = null,
                 isNoiseRepairFeedbackVisible = false,
                 errorMessage = throwable.message
                     ?.takeIf { message -> message.isNotBlank() }

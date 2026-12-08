@@ -26,6 +26,13 @@
     <string name="action_resume">Resume</string>
     <string name="action_try_again">Try again</string>
     <string name="action_done">Done</string>
+    <string name="action_open_legacy">Original view</string>
+    <string name="action_exit_legacy">Exit original view</string>
+    <string name="legacy_title" translatable="false">ccgt</string>
+    <string name="legacy_hertz" translatable="false">Hz</string>
+    <string name="legacy_calibration">calibration:</string>
+    <string name="legacy_frequency_option">%1$s Hz</string>
+    <string name="legacy_console_description">Original tuning console</string>
 
     <string name="permission_title">Microphone access</string>
     <string name="permission_body">CCGT listens to one note at a time to show how far it is from the target pitch. Audio is processed on this device and is never recorded.</string>
@@ -85,6 +92,14 @@
     <string name="view_console">Console</string>
     <string name="settings_keep_screen_on">Keep screen on</string>
     <string name="settings_keep_screen_on_body">Prevents the display from turning off while tuning.</string>
+    <string name="settings_terminal">Console</string>
+    <string name="settings_terminal_color_body">Choose the font color for the console view.</string>
+    <string name="terminal_color_green">Green</string>
+    <string name="terminal_color_amber">Amber</string>
+    <string name="terminal_color_cyan">Cyan</string>
+    <string name="terminal_color_magenta">Magenta</string>
+    <string name="terminal_color_white">White</string>
+    <string name="terminal_color_red">Red</string>
     <string name="settings_reference_pitch">Reference pitch</string>
     <string name="settings_reference_pitch_body">Set the frequency of A4. Orchestras commonly use 440 Hz or 442 Hz.</string>
     <string name="reference_a4_value">A4 = %1$d Hz</string>

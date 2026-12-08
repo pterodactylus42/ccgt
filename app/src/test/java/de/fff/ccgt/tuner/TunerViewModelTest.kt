@@ -3,9 +3,11 @@ package de.fff.ccgt.tuner
 import de.fff.ccgt.audio.AudioFocusChange
 import de.fff.ccgt.audio.AudioFocusController
 import de.fff.ccgt.audio.PitchSource
+import de.fff.ccgt.audio.SpectrumFrame
 import de.fff.ccgt.audio.spectral.SpectralProfile
 import de.fff.ccgt.audio.spectral.SpectralProfiler
 import de.fff.ccgt.settings.SettingsRepository
+import de.fff.ccgt.settings.TerminalStyle
 import de.fff.ccgt.settings.TunerViewMode
 import de.fff.ccgt.domain.model.Note
 import de.fff.ccgt.domain.model.NoteName
@@ -29,6 +31,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -367,6 +371,50 @@ class TunerViewModelTest {
     }
 
     @Test
+    fun `legacy mode toggles, closes settings, and controls the spectrum`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+            assertFalse(pitchSource.spectrumEnabled)
+
+            viewModel.onEvent(TunerUiEvent.OpenSettings)
+            viewModel.onEvent(TunerUiEvent.ToggleLegacyMode)
+
+            assertTrue(viewModel.uiState.value.isLegacyMode)
+            assertFalse(viewModel.uiState.value.isSettingsOpen)
+            assertTrue(pitchSource.spectrumEnabled)
+
+            val frame = SpectrumFrame(
+                sampleRateHz = 48_000,
+                magnitudes = floatArrayOf(0f, 1f, 0.5f)
+            )
+            pitchSource.emitSpectrum(frame)
+            advanceUntilIdle()
+
+            assertSame(frame, viewModel.uiState.value.spectrumFrame)
+
+            viewModel.onEvent(TunerUiEvent.ToggleLegacyMode)
+
+            assertFalse(viewModel.uiState.value.isLegacyMode)
+            assertFalse(pitchSource.spectrumEnabled)
+            assertNull(viewModel.uiState.value.spectrumFrame)
+        }
+
+    @Test
+    fun `spectrum frames are ignored outside legacy mode`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            pitchSource.emitSpectrum(
+                SpectrumFrame(sampleRateHz = 48_000, magnitudes = floatArrayOf(0f, 1f))
+            )
+            advanceUntilIdle()
+
+            assertNull(viewModel.uiState.value.spectrumFrame)
+        }
+
+    @Test
     fun `view mode change updates state and persists`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModel()
@@ -502,6 +550,32 @@ class TunerViewModelTest {
         }
 
     @Test
+    fun `terminal font color change updates state and persists`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+            val color = 0xFFFFC857.toInt()
+
+            viewModel.onEvent(TunerUiEvent.TerminalFontColorChanged(color))
+            advanceUntilIdle()
+
+            assertEquals(color, viewModel.uiState.value.terminalFontColor)
+            assertEquals(listOf(color), settingsRepository.savedTerminalFontColors)
+        }
+
+    @Test
+    fun `stored terminal font color is loaded on initialization`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val color = 0xFF66D9FF.toInt()
+            settingsRepository.setInitialTerminalFontColor(color)
+
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            assertEquals(color, viewModel.uiState.value.terminalFontColor)
+        }
+
+    @Test
     fun `noise attenuation change updates state, applies to audio, and persists`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModel()
@@ -585,11 +659,16 @@ private class FakePitchSource : PitchSource {
 
     private val readingsFlow = MutableSharedFlow<PitchReading?>(extraBufferCapacity = 128)
     private val errorsFlow = MutableSharedFlow<Throwable>(extraBufferCapacity = 4)
+    private val spectrumFlow = MutableSharedFlow<SpectrumFrame>(extraBufferCapacity = 8)
 
     override val readings: Flow<PitchReading?> = readingsFlow.asSharedFlow()
     override val errors: Flow<Throwable> = errorsFlow.asSharedFlow()
+    override val spectrumFrames: Flow<SpectrumFrame> = spectrumFlow.asSharedFlow()
 
     var started = false
+        private set
+
+    var spectrumEnabled = false
         private set
 
     val attenuationPercents = mutableListOf<Float>()
@@ -606,12 +685,20 @@ private class FakePitchSource : PitchSource {
         attenuationPercents += percent
     }
 
+    override fun setSpectrumEnabled(enabled: Boolean) {
+        spectrumEnabled = enabled
+    }
+
     fun emitReading(reading: PitchReading?) {
         readingsFlow.tryEmit(reading)
     }
 
     fun emitError(throwable: Throwable) {
         errorsFlow.tryEmit(throwable)
+    }
+
+    fun emitSpectrum(frame: SpectrumFrame) {
+        spectrumFlow.tryEmit(frame)
     }
 }
 
@@ -680,15 +767,18 @@ private class FakeSettingsRepository(
     private val viewModeFlow = MutableStateFlow(TunerViewMode.NEEDLE)
     private val keepScreenOnFlow = MutableStateFlow(false)
     private val noiseAttenuationFlow = MutableStateFlow(NoiseAttenuation.DEFAULT_PERCENT)
+    private val terminalFontColorFlow = MutableStateFlow(TerminalStyle.DEFAULT_FONT_COLOR_ARGB)
 
     override val referenceA4Hz: Flow<Double> = referenceFlow.asStateFlow()
     override val viewMode: Flow<TunerViewMode> = viewModeFlow.asStateFlow()
     override val keepScreenOn: Flow<Boolean> = keepScreenOnFlow.asStateFlow()
     override val noiseAttenuationPercent: Flow<Float> = noiseAttenuationFlow.asStateFlow()
+    override val terminalFontColor: Flow<Int> = terminalFontColorFlow.asStateFlow()
     val savedValues = mutableListOf<Double>()
     val savedViewModes = mutableListOf<TunerViewMode>()
     val savedKeepScreenOn = mutableListOf<Boolean>()
     val savedNoiseAttenuation = mutableListOf<Float>()
+    val savedTerminalFontColors = mutableListOf<Int>()
 
     override suspend fun setReferenceA4Hz(referenceA4Hz: Double) {
         savedValues += referenceA4Hz
@@ -710,6 +800,11 @@ private class FakeSettingsRepository(
         noiseAttenuationFlow.value = percent
     }
 
+    override suspend fun setTerminalFontColor(colorArgb: Int) {
+        savedTerminalFontColors += colorArgb
+        terminalFontColorFlow.value = colorArgb
+    }
+
     fun setInitialReference(referenceA4Hz: Double) {
         referenceFlow.value = referenceA4Hz
     }
@@ -724,5 +819,9 @@ private class FakeSettingsRepository(
 
     fun setInitialNoiseAttenuation(percent: Float) {
         noiseAttenuationFlow.value = percent
+    }
+
+    fun setInitialTerminalFontColor(colorArgb: Int) {
+        terminalFontColorFlow.value = colorArgb
     }
 }

@@ -83,6 +83,23 @@ class AudioPipelineTest {
     }
 
     @Test
+    fun emitsSpectrumFramesOnlyWhileEnabled() {
+        val frames = mutableListOf<SpectrumFrame>()
+        val pipeline = AudioPipeline(sampleRateHz)
+        pipeline.spectrumListener = { frame -> frames += frame }
+
+        feedInChunks(pipeline, TestSignals.sine(440.0, chunkSize * 4, sampleRateHz))
+        assertTrue(frames.isEmpty())
+
+        pipeline.setSpectrumEnabled(true)
+        feedInChunks(pipeline, TestSignals.sine(440.0, chunkSize * 4, sampleRateHz))
+
+        assertTrue(frames.isNotEmpty())
+        assertEquals(sampleRateHz, frames.first().sampleRateHz)
+        assertTrue(frames.first().magnitudes.isNotEmpty())
+    }
+
+    @Test
     fun holdsLastStableReadingBrieflyThenClears() {
         val pipeline = AudioPipeline(sampleRateHz)
         val toneReadings = feedInChunks(
