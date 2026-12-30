@@ -12,7 +12,6 @@ internal const val LEGACY_CONSOLE_WIDTH = 41
 internal const val LEGACY_CONSOLE_CENTER_INDEX = 20
 internal const val LEGACY_CONSOLE_LINE_COUNT = LEGACY_CONSOLE_ROWS * 2 + 1
 internal const val LEGACY_CONSOLE_UPDATE_INTERVAL_MS = 127L
-internal const val LEGACY_PITCHED_CONFIDENCE_THRESHOLD = 0.91f
 internal const val LEGACY_CONSOLE_HEADER = "-    .    .    .    *    .    .    .    +"
 internal val LEGACY_CONSOLE_BLANK_ROW = " ".repeat(LEGACY_CONSOLE_WIDTH)
 
@@ -90,7 +89,7 @@ internal fun legacyConsoleCents(state: TunerUiState): Double {
 internal fun legacyPitchedTuning(state: TunerUiState): TuningState? {
     if (!state.isListening) return null
     return state.tuning?.takeIf { tuning ->
-        !tuning.isHeld && tuning.confidence > LEGACY_PITCHED_CONFIDENCE_THRESHOLD
+        !tuning.isHeld && tuning.confidence >= LOW_CONFIDENCE_THRESHOLD
     }
 }
 

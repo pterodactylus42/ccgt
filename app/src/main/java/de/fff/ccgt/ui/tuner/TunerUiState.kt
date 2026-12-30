@@ -7,6 +7,9 @@ import de.fff.ccgt.settings.TunerViewMode
 import de.fff.ccgt.domain.model.NoiseAttenuation
 import de.fff.ccgt.domain.model.TuningState
 import de.fff.ccgt.domain.model.TuningTarget
+import de.fff.ccgt.domain.tuning.TuningStabilizer
+
+internal const val LOW_CONFIDENCE_THRESHOLD = TuningStabilizer.DEFAULT_LOW_CONFIDENCE_THRESHOLD
 
 enum class MicrophonePermission {
     UNKNOWN,

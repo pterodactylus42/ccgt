@@ -105,14 +105,21 @@ class LegacyConsoleTest {
         val state = TunerUiState(isListening = true, tuning = tuning)
 
         assertEquals(2.0, legacyConsoleCents(state), 0.0)
+        assertEquals(
+            2.0,
+            legacyConsoleCents(
+                state.copy(tuning = tuning.copy(confidence = LOW_CONFIDENCE_THRESHOLD))
+            ),
+            0.0
+        )
         assertTrue(legacyConsoleCents(state.copy(tuning = tuning.copy(isHeld = true))).isNaN())
-        assertTrue(legacyConsoleCents(state.copy(tuning = tuning.copy(confidence = 0.91f))).isNaN())
+        assertTrue(legacyConsoleCents(state.copy(tuning = tuning.copy(confidence = 0.79f))).isNaN())
         assertTrue(legacyConsoleCents(state.copy(isListening = false)).isNaN())
         assertTrue(legacyConsoleCents(state.copy(tuning = null)).isNaN())
     }
 
     @Test
-    fun pitchedTuningUsesTheOriginalProbabilityThreshold() {
+    fun pitchedTuningUsesTheAppConfidenceThreshold() {
         val tuning = TuningState(
             note = Note(NoteName.A, 4),
             cents = 1.0,
@@ -122,8 +129,27 @@ class LegacyConsoleTest {
         val state = TunerUiState(isListening = true, tuning = tuning)
 
         assertEquals(tuning, legacyPitchedTuning(state))
-        assertNull(legacyPitchedTuning(state.copy(tuning = tuning.copy(confidence = 0.9f))))
+        assertEquals(
+            tuning.copy(confidence = 0.85f),
+            legacyPitchedTuning(state.copy(tuning = tuning.copy(confidence = 0.85f)))
+        )
+        assertNull(legacyPitchedTuning(state.copy(tuning = tuning.copy(confidence = 0.79f))))
         assertNull(legacyPitchedTuning(state.copy(isListening = false)))
+    }
+
+    @Test
+    fun lowNoteAboveTheAppThresholdIsPitched() {
+        val tuning = TuningState(
+            note = Note(NoteName.E, 2),
+            cents = 4.0,
+            status = TuningStatus.FLAT,
+            confidence = 0.85f
+        )
+        val state = TunerUiState(isListening = true, tuning = tuning)
+
+        val pitched = legacyPitchedTuning(state)
+        assertEquals(tuning, pitched)
+        assertEquals("E", legacyNoteName(requireNotNull(pitched).note))
     }
 
     @Test

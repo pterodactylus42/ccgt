@@ -223,4 +223,3 @@ private const val BIN_WIDTH_CENTS = 2f
 private const val ROW_INTERVAL_MILLIS = 92f
 private const val SLOW_ROW_INTERVAL_MILLIS = 146f
 private const val NANOS_PER_MILLI = 1_000_000f
-private const val LOW_CONFIDENCE_THRESHOLD = 0.8f

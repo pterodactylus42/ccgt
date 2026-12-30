@@ -486,7 +486,6 @@ private fun showSpectraResetToast(context: Context) {
     }
 }
 
-private const val LOW_CONFIDENCE_THRESHOLD = 0.8f
 private val TOAST_BACKGROUND_COLOR = 0xE6323232.toInt()
 
 @Preview(showBackground = true)
