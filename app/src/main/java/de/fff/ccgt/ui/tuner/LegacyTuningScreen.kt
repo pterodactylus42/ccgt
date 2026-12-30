@@ -396,7 +396,11 @@ private fun LegacyConsole(
     state: TunerUiState,
     modifier: Modifier = Modifier
 ) {
-    val rows = remember { mutableStateListOf<String>() }
+    val rows = remember {
+        mutableStateListOf<String>().apply {
+            addAll(LEGACY_CONSOLE_INTRO_ROWS)
+        }
+    }
     val latestState by rememberUpdatedState(state)
     LaunchedEffect(Unit) {
         while (true) {

@@ -68,6 +68,34 @@ class LegacyConsoleTest {
     }
 
     @Test
+    fun ccgtIntroBigFigletIsCenteredInFullWidthConsoleRows() {
+        assertEquals(
+            listOf(
+                "                              _   ",
+                "                             | |  ",
+                "   ___      ___      __ _    | |_ ",
+                "  / __|    / __|    / _` |   | __|",
+                " | (__    | (__    | (_| |   | |_ ",
+                "  \\___|    \\___|    \\__, |    \\__|",
+                "                     __/ |        ",
+                "                    |___/         "
+            ),
+            LEGACY_CONSOLE_INTRO_ART
+        )
+        assertEquals(8, LEGACY_CONSOLE_INTRO_ART.size)
+        assertEquals(34, LEGACY_CONSOLE_INTRO_ART.first().length)
+        assertEquals(LEGACY_CONSOLE_INTRO_ART.size, LEGACY_CONSOLE_INTRO_ROWS.size)
+        LEGACY_CONSOLE_INTRO_ROWS.zip(LEGACY_CONSOLE_INTRO_ART).forEach { (row, artRow) ->
+            val padding = LEGACY_CONSOLE_WIDTH - artRow.length
+            val leftPadding = padding / 2
+            assertEquals(
+                " ".repeat(leftPadding) + artRow + " ".repeat(padding - leftPadding),
+                row
+            )
+        }
+    }
+
+    @Test
     fun consoleTextAlwaysPadsToTwentyRowsWithBlankLinesBetweenThem() {
         val row = legacyConsoleRow(0.0)
         val lines = legacyConsoleText(listOf(row)).split('\n')
