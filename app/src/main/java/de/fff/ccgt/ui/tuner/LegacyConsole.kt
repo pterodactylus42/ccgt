@@ -12,9 +12,20 @@ internal const val LEGACY_CONSOLE_WIDTH = 41
 internal const val LEGACY_CONSOLE_CENTER_INDEX = 20
 internal const val LEGACY_CONSOLE_LINE_COUNT = LEGACY_CONSOLE_ROWS * 2 + 1
 internal const val LEGACY_CONSOLE_UPDATE_INTERVAL_MS = 127L
-internal const val LEGACY_PITCHED_CONFIDENCE_THRESHOLD = 0.91f
 internal const val LEGACY_CONSOLE_HEADER = "-    .    .    .    *    .    .    .    +"
 internal val LEGACY_CONSOLE_BLANK_ROW = " ".repeat(LEGACY_CONSOLE_WIDTH)
+internal val LEGACY_CONSOLE_INTRO_ART = listOf(
+    "                              _   ",
+    "                             | |  ",
+    "   ___      ___      __ _    | |_ ",
+    "  / __|    / __|    / _` |   | __|",
+    " | (__    | (__    | (_| |   | |_ ",
+    "  \\___|    \\___|    \\__, |    \\__|",
+    "                     __/ |        ",
+    "                    |___/         "
+)
+internal val LEGACY_CONSOLE_INTRO_ROWS: List<String> =
+    legacyConsoleCenteredRows(LEGACY_CONSOLE_INTRO_ART)
 
 internal val LEGACY_CALIBRATION_FREQUENCIES_HZ = listOf(
     432.0,
@@ -41,6 +52,13 @@ private val LEGACY_NOTE_NAMES = listOf(
     "A#/Bb",
     "B"
 )
+
+internal fun legacyConsoleCenteredRows(lines: List<String>): List<String> =
+    lines.map { line ->
+        val padding = (LEGACY_CONSOLE_WIDTH - line.length).coerceAtLeast(0)
+        val leftPadding = padding / 2
+        " ".repeat(leftPadding) + line + " ".repeat(padding - leftPadding)
+    }
 
 internal fun legacyConsoleRow(cents: Double): String {
     val row = CharArray(LEGACY_CONSOLE_WIDTH) { ' ' }
@@ -90,7 +108,7 @@ internal fun legacyConsoleCents(state: TunerUiState): Double {
 internal fun legacyPitchedTuning(state: TunerUiState): TuningState? {
     if (!state.isListening) return null
     return state.tuning?.takeIf { tuning ->
-        !tuning.isHeld && tuning.confidence > LEGACY_PITCHED_CONFIDENCE_THRESHOLD
+        !tuning.isHeld && tuning.confidence >= LOW_CONFIDENCE_THRESHOLD
     }
 }
 

@@ -212,6 +212,5 @@ private fun tuningStatusLabel(status: TuningStatus): String = when (status) {
     TuningStatus.SHARP -> stringResource(R.string.status_too_sharp)
 }
 
-private const val LOW_CONFIDENCE_THRESHOLD = 0.8f
 private const val NEEDLE_DAMPING_RATIO = 1f
 private const val NEEDLE_STIFFNESS = 400f
